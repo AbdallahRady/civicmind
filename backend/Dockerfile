@@ -4,7 +4,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    HF_HOME=/models/hf
+    HF_HOME=/opt/hf-cache
 
 WORKDIR /app
 
@@ -18,7 +18,8 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchvisi
 
 COPY . .
 
-# Pre-download the AI models at build time so the first job does not stall on a download.
+# Pre-download the AI models into the image (/opt/hf-cache). At runtime HF_HOME points
+# at the mounted cache volume; the entrypoint copies this baked cache into it once.
 RUN python - <<'PY' || echo "model pre-download skipped (download at first run instead)"
 import os
 import open_clip

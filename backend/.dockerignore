@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/
+*.db
+*.db-*
+seed_assets/raw/
+.pytest_cache/
+.mypy_cache/
+tests/
