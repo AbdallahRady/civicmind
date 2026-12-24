@@ -1,0 +1,102 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-civicmind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-civicmind}
+      POSTGRES_DB: ${POSTGRES_DB:-civicmind}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-civicmind} -d ${POSTGRES_DB:-civicmind}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-civicmind}:${POSTGRES_PASSWORD:-civicmind}@db:5432/${POSTGRES_DB:-civicmind}
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      STORAGE_DIR: /data/uploads
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-MobileCLIP2-S0}
+      AI_IMAGE_PRETRAINED: ${AI_IMAGE_PRETRAINED:-dfndr2b}
+      AI_TEXT_MODEL: ${AI_TEXT_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      CLASSIFICATION_THRESHOLD: ${CLASSIFICATION_THRESHOLD:-0.45}
+      ANALYST_LLM_BASE_URL: ${ANALYST_LLM_BASE_URL:-}
+      ANALYST_LLM_API_KEY: ${ANALYST_LLM_API_KEY:-}
+      ANALYST_LLM_MODEL: ${ANALYST_LLM_MODEL:-}
+      SEED_ON_START: ${SEED_ON_START:-true}
+    volumes:
+      - media_data:/data/uploads
+      - hf_cache:/models/hf
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health').status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  ai-worker:
+    build:
+      context: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-civicmind}:${POSTGRES_PASSWORD:-civicmind}@db:5432/${POSTGRES_DB:-civicmind}
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      STORAGE_DIR: /data/uploads
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-MobileCLIP2-S0}
+      AI_IMAGE_PRETRAINED: ${AI_IMAGE_PRETRAINED:-dfndr2b}
+      AI_TEXT_MODEL: ${AI_TEXT_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      HF_HOME: /models/hf
+    volumes:
+      - media_data:/data/uploads
+      - hf_cache:/models/hf
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+    depends_on:
+      - backend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  db_data:
+  redis_data:
+  media_data:
+  hf_cache:

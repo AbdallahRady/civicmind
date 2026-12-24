@@ -1,0 +1,140 @@
+{
+ "road_damage": [
+  {
+   "file": "seed_assets/raw/road_damage_1.jpg",
+   "title": "File:A pothole in Dilova Street in Kyiv.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AA_pothole_in_Dilova_Street_in_Kyiv.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:%D0%A0%D0%BE%D0%BC%D0%B0%D0%BD_%D0%A0%D1%8F%D0%B1%D0%B5%D0%BD%D0%BA%D0%BE&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Роман Рябенко (",
+   "license": "CC0"
+  },
+  {
+   "file": "seed_assets/raw/road_damage_2.jpg",
+   "title": "File:Pothole Big.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APothole_Big.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Uncl3dad&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Uncl3dad (page does not exist)\">Uncl3dad</a>",
+   "license": "Public domain"
+  },
+  {
+   "file": "seed_assets/raw/road_damage_3.jpg",
+   "title": "File:Pothole in Villeray, Montréal.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3APothole_in_Villeray%2C_Montr%C3%A9al.jpg",
+   "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"http://ptaff.ca/miguel/\">Miguel Tremblay</a>",
+   "license": "Public domain"
+  }
+ ],
+ "waste": [
+  {
+   "file": "seed_assets/raw/waste_1.jpg",
+   "title": "File:Brooklyn NY assorted photos 12 garbage bags near No Dumping sign.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_NY_assorted_photos_12_garbage_bags_near_No_Dumping_sign.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Tomwsulcer&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Tomwsulcer (page does not exist)\">Tomwsulcer</a>",
+   "license": "CC0"
+  },
+  {
+   "file": "seed_assets/raw/waste_2.jpg",
+   "title": "File:Garbage bags broken by crows in Tokyo.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGarbage_bags_broken_by_crows_in_Tokyo.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Syced\" title=\"User:Syced\">Syced</a>",
+   "license": "CC0"
+  },
+  {
+   "file": "seed_assets/raw/waste_3.jpg",
+   "title": "File:Garbage bags broken by crows in Tokyo 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AGarbage_bags_broken_by_crows_in_Tokyo_2.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Syced\" title=\"User:Syced\">Syced</a>",
+   "license": "CC0"
+  }
+ ],
+ "lighting": [
+  {
+   "file": "seed_assets/raw/lighting_1.jpg",
+   "title": "File:20260415 Streetlight palace Schönbrunn.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3A20260415_Streetlight_palace_Sch%C3%B6nbrunn.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:FlocciNivis\" title=\"User:FlocciNivis\">Flocci Nivis</a>",
+   "license": "CC BY 4.0"
+  },
+  {
+   "file": "seed_assets/raw/lighting_2.jpg",
+   "title": "File:Ammonite lamp post at dusk, Lyme Regis.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File%3AAmmonite_lamp_post_at_dusk%2C_Lyme_Regis.JPG",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:MichaelMaggs\" title=\"User:MichaelMaggs\">MichaelMaggs</a>",
+   "license": "CC BY-SA 3.0"
+  },
+  {
+   "file": "seed_assets/raw/lighting_3.jpg",
+   "title": "File:Münster, Fürstbischöfliches Schloss -- 2018 -- 1930-31 (cropped).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3AM%C3%BCnster%2C_F%C3%BCrstbisch%C3%B6fliches_Schloss_--_2018_--_1930-31_%28cropped%29.jpg",
+   "artist": "<bdi><a href=\"https://www.wikidata.org/wiki/Q34788025\" class=\"extiw\" title=\"d:Q34788025\"><span title=\"German photographer and mathematician\">Dietmar Rabich</span></a></bdi>",
+   "license": "CC BY-SA 4.0"
+  }
+ ],
+ "water": [
+  {
+   "file": "seed_assets/raw/water_1.jpg",
+   "title": "File:Leak in rusted pipe bottom view.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeak_in_rusted_pipe_bottom_view.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Shamrock_Lee\" title=\"User:Shamrock Lee\">Shamrock Lee</a>",
+   "license": "CC BY 4.0"
+  },
+  {
+   "file": "seed_assets/raw/water_2.jpg",
+   "title": "File:Leak in rusted pipe side view.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeak_in_rusted_pipe_side_view.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Shamrock_Lee\" title=\"User:Shamrock Lee\">Shamrock Lee</a>",
+   "license": "CC BY 4.0"
+  },
+  {
+   "file": "seed_assets/raw/water_3.jpg",
+   "title": "File:Leak in the outlet pipe from a covered reservoir on the side of Gragareth - geograph.org.uk - 7898808.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ALeak_in_the_outlet_pipe_from_a_covered_reservoir_on_the_side_of_Gragareth_-_geograph.org.uk_-_7898808.jpg",
+   "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/131482\">shikari</a> <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"//commons.wikimedia.o",
+   "license": "CC BY-SA 2.0"
+  }
+ ],
+ "sidewalk": [
+  {
+   "file": "seed_assets/raw/sidewalk_1.jpg",
+   "title": "File:Broken sidewalk LA.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABroken_sidewalk_LA.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Downtowngal\" title=\"User:Downtowngal\">Downtowngal</a>",
+   "license": "CC BY-SA 4.0"
+  },
+  {
+   "file": "seed_assets/raw/sidewalk_2.jpg",
+   "title": "File:Cracked pavement 1.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACracked_pavement_1.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Downtowngal\" title=\"User:Downtowngal\">Downtowngal</a>",
+   "license": "CC BY-SA 4.0"
+  },
+  {
+   "file": "seed_assets/raw/sidewalk_3.jpg",
+   "title": "File:Cracked pavement 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ACracked_pavement_2.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:Downtowngal\" title=\"User:Downtowngal\">Downtowngal</a>",
+   "license": "CC BY-SA 4.0"
+  }
+ ],
+ "other": [
+  {
+   "file": "seed_assets/raw/other_1.jpg",
+   "title": "File:Broken bench Briant Pond Park Summit NJ 2009.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ABroken_bench_Briant_Pond_Park_Summit_NJ_2009.jpg",
+   "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Tomwsulcer&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Tomwsulcer (page does not exist)\">Tomwsulcer</a>",
+   "license": "Public domain"
+  },
+  {
+   "file": "seed_assets/raw/other_2.jpg",
+   "title": "File:Dale Hollow NFH volunteer repairing bench 29 February 2024.png",
+   "page": "https://commons.wikimedia.org/wiki/File%3ADale_Hollow_NFH_volunteer_repairing_bench_29_February_2024.png",
+   "artist": "USFWS",
+   "license": "Public domain"
+  },
+  {
+   "file": "seed_assets/raw/other_3.jpg",
+   "title": "File:Damaged bench mark on the Butter Cross - geograph.org.uk - 2541074.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File%3ADamaged_bench_mark_on_the_Butter_Cross_-_geograph.org.uk_-_2541074.jpg",
+   "artist": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.geograph.org.uk/profile/8378\">John S Turner</a> <span class=\"mw-valign-text-top noprint\" typeof=\"mw:File/Frameless\"><a href=\"//commons.wikimed",
+   "license": "CC BY-SA 2.0"
+  }
+ ]
+}

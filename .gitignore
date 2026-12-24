@@ -1,0 +1,42 @@
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# node / build output
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# local data: databases, uploaded media, seeded images
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+seed_assets/raw/
+**/seed_assets/raw/
+logs/
+
+# model weights / caches
+models/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+.cache/
+hf_cache/
+
+# OS
+.DS_Store
