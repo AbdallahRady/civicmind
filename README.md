@@ -9,6 +9,30 @@ Pilot city: **Minya, Egypt** (`المنيا`). Full Arabic/English UI with RTL.
 
 ---
 
+## 0. Live deployment (what is actually running)
+
+The public site at <https://abdallahrady.github.io/civicmind/> is the **live** app:
+
+| Page | URL |
+| --- | --- |
+| Landing | `/civicmind/` |
+| Citizen report form | `/civicmind/report.html` |
+| Officials dashboard | `/civicmind/officials.html` |
+| Static demo archive (read-only, baked data) | `/civicmind/demo/` |
+
+Backend: Supabase project `civicmind` (Postgres + Storage + Auth + one Edge Function).
+`supabase/schema.sql` is the whole database (tables, RLS, buckets), and
+`supabase/functions/submit-report/index.ts` is the intake function that does
+photo upload -> insert -> AI classify -> duplicate check -> priority -> routing.
+
+The AI pipeline in the live app replaces the local CLIP/sentence-transformers
+stack with a vision LLM call (OpenRouter), because serverless cannot host torch.
+Everything else (priority formula, duplicate blend, routing table) is the same
+logic as `backend/app/services/ai/`.
+
+
+---
+
 ## 1. Quick start (Docker)
 
 ```bash

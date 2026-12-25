@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بلّغ عن مشكلة — CivicMind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="./assets/app.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="./index.html"><span class="mark">C</span><span data-i18n="brand">سيفيك مايند</span></a>
+    <span class="chip" data-i18n="city">المنيا</span>
+    <span class="spacer"></span>
+    <div class="lang-toggle">
+      <button data-lang="ar" aria-pressed="true">عربي</button>
+      <button data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="btn ghost sm" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
+  </div>
+</header>
+
+<main class="wrap-narrow" style="padding:26px 20px 60px">
+  <div id="formWrap">
+    <h1 data-i18n="report_title">بلّغ عن مشكلة</h1>
+    <p class="muted" data-i18n="report_lead">املأ البيانات وبعد الإرسال هتاخد رقم متابعة.</p>
+
+    <form id="reportForm" class="card pad" style="margin-top:18px" novalidate>
+      <div class="field">
+        <label data-i18n="f_photo">صورة المشكلة</label>
+        <div class="photo-drop" id="photoDrop">
+          <div id="photoPrompt">
+            <div style="font-size:1.6rem">📷</div>
+            <div class="small" data-i18n="f_choose">اختار صورة أو صوّر</div>
+          </div>
+          <img id="photoPreview" class="hidden" alt="">
+        </div>
+        <input id="photo" name="photo" type="file" accept="image/*" capture="environment" class="hidden">
+        <div class="hint" data-i18n="f_photo_hint">صورة واضحة من مكان المشكلة (حد أقصى 8 ميجا).</div>
+      </div>
+
+      <div class="field">
+        <label for="category" data-i18n="f_cat">نوع المشكلة (اختياري)</label>
+        <select id="category" name="category_hint">
+          <option value="" data-i18n="f_cat_auto">سيبها للذكاء الاصطناعي</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="description" data-i18n="f_desc">الوصف</label>
+        <textarea id="description" name="description" required minlength="10"
+          data-i18n-ph="f_desc_ph" placeholder="مثال: حفرة كبيرة في نص الشارع عند مدخل المدرسة، فيها مياه راكدة."></textarea>
+      </div>
+
+      <div class="field">
+        <label data-i18n="f_loc">مكان المشكلة</label>
+        <div id="map"></div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn ghost sm" id="geoBtn" data-i18n="f_use_loc">استخدم موقعي</button>
+          <span class="small muted mono" id="coords">—</span>
+        </div>
+        <div class="hint" data-i18n="f_loc_hint">اضغط على الخريطة أو استخدم موقعك الحالي.</div>
+      </div>
+
+      <div class="field">
+        <label for="address" data-i18n="f_addr">العنوان أو علامة مميزة (اختياري)</label>
+        <input id="address" name="address" data-i18n-ph="f_addr_ph" placeholder="مثال: شارع طه حسين، أمام مسجد النور">
+      </div>
+
+      <div class="grid g2">
+        <div class="field">
+          <label for="citizen_name" data-i18n="f_name">الاسم (اختياري)</label>
+          <input id="citizen_name" name="citizen_name" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="citizen_phone" data-i18n="f_phone">رقم الموبايل (اختياري)</label>
+          <input id="citizen_phone" name="citizen_phone" inputmode="tel" autocomplete="tel">
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-top:6px">
+        <span class="small muted" data-i18n="f_consent">بإرسال البلاغ أنت موافق إن البيانات تروح للإدارة المسؤولة.</span>
+        <button class="btn" type="submit" id="submitBtn" data-i18n="f_submit">أرسل البلاغ</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="resultWrap" class="hidden">
+    <h1 data-i18n="res_title">تم استلام بلاغك</h1>
+    <div class="card pad" style="margin-top:16px">
+      <div class="grid g2">
+        <div class="stat"><div class="k" data-i18n="res_ref">رقم المتابعة</div><div class="v mono" id="rRef">—</div></div>
+        <div class="stat"><div class="k" data-i18n="res_prio">الأولوية</div><div class="v"><span class="chip" id="rBand">—</span></div></div>
+        <div class="stat"><div class="k" data-i18n="res_cat">التصنيف</div><div class="v" style="font-size:1.15rem" id="rCat">—</div>
+          <div class="small muted" id="rConf"></div></div>
+        <div class="stat"><div class="k" data-i18n="res_dept">الإدارة المسؤولة</div><div class="v" style="font-size:1.15rem" id="rDept">—</div></div>
+      </div>
+      <div id="rSummary" class="small" style="margin-top:6px"></div>
+      <div id="rDup" class="small muted" style="margin-top:6px"></div>
+      <div id="rWhy" style="margin-top:16px"></div>
+      <div class="row" style="margin-top:18px">
+        <a class="btn ghost" href="./report.html" data-i18n="res_again">بلاغ تاني</a>
+        <a class="btn" href="./index.html" data-i18n="brand">سيفيك مايند</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="./assets/config.js"></script>
+<script src="./assets/common.js"></script>
+<script src="./assets/leaflet.js"></script>
+<script src="./assets/report.js"></script>
+</body>
+</html>

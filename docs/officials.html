@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة المسؤولين — CivicMind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/app.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="./index.html"><span class="mark">C</span><span data-i18n="brand">سيفيك مايند</span></a>
+    <span class="chip" data-i18n="city">المنيا</span>
+    <span class="spacer"></span>
+    <div class="lang-toggle">
+      <button data-lang="ar" aria-pressed="true">عربي</button>
+      <button data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <span id="who" class="small muted"></span>
+    <button id="logoutBtn" class="btn ghost sm hidden" data-i18n="logout">خروج</button>
+  </div>
+</header>
+
+<main class="wrap" style="padding:26px 20px 60px">
+  <section id="loginView" class="hidden">
+    <div style="max-width:420px;margin:40px auto">
+      <h1 data-i18n="login_title">دخول المسؤولين</h1>
+      <p class="muted" data-i18n="login_lead">الدخول بحساب الإدارة فقط.</p>
+      <form id="loginForm" class="card pad" style="margin-top:16px">
+        <div class="field">
+          <label for="email" data-i18n="login_email">البريد الإلكتروني</label>
+          <input id="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password" data-i18n="login_pass">كلمة المرور</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit" id="loginBtn" style="width:100%" data-i18n="login_btn">دخول</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="dashView" class="hidden">
+    <h1 data-i18n="dash_title">لوحة المسؤولين</h1>
+    <p class="muted" data-i18n="dash_lead">كل البلاغات، مصنّفة ومرتبة بأولوية محسوبة.</p>
+
+    <div class="grid g4" style="margin:18px 0">
+      <div class="card stat"><div class="k" data-i18n="k_total">إجمالي البلاغات</div><div class="v" id="sTotal">—</div></div>
+      <div class="card stat"><div class="k" data-i18n="k_assigned">موجّهة</div><div class="v" id="sAssigned">—</div></div>
+      <div class="card stat"><div class="k" data-i18n="k_resolved">تم حلها</div><div class="v" id="sResolved">—</div></div>
+      <div class="card stat"><div class="k" data-i18n="k_avg">متوسط الأولوية</div><div class="v" id="sAvg">—</div></div>
+    </div>
+
+    <div class="card pad" style="margin-bottom:16px">
+      <div class="grid g4">
+        <div><label data-i18n="filter_status">الحالة</label>
+          <select id="fStatus"><option value="" data-i18n="all">الكل</option>
+            <option value="assigned" data-i18n="st_assigned">موجّه</option>
+            <option value="in_progress" data-i18n="st_in_progress">جاري التنفيذ</option>
+            <option value="resolved" data-i18n="st_resolved">تم الحل</option>
+            <option value="rejected" data-i18n="st_rejected">مرفوض</option>
+          </select></div>
+        <div><label data-i18n="filter_cat">النوع</label><select id="fCat"><option value="" data-i18n="all">الكل</option></select></div>
+        <div><label data-i18n="filter_band">الأولوية</label>
+          <select id="fBand"><option value="" data-i18n="all">الكل</option>
+            <option value="critical" data-i18n="band_critical">حرجة</option>
+            <option value="high" data-i18n="band_high">عالية</option>
+            <option value="medium" data-i18n="band_medium">متوسطة</option>
+            <option value="low" data-i18n="band_low">منخفضة</option>
+          </select></div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="btn ghost sm" id="refreshBtn" style="width:100%">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="list" class="grid" style="gap:12px"><div class="muted" data-i18n="loading">بيحمّل...</div></div>
+  </section>
+</main>
+
+<script src="./assets/config.js"></script>
+<script src="./assets/common.js"></script>
+<script type="module" src="./assets/officials.js"></script>
+</body>
+</html>
