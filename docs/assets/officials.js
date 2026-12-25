@@ -98,7 +98,10 @@ function card(r) {
     : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
   const ai = r.ai || {};
   const summary = CM.lang === "ar" ? (ai.summary_ar || "") : (ai.summary_en || "");
-  const dupe = r.duplicate_of ? `<span class="chip">${CM.t("dupe_of")} …</span>` : "";
+  const dupeRef = r.duplicate_of ? (rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
+  const dupe = r.duplicate_of
+    ? `<span class="chip">${CM.t("dupe_of")} ${CM.esc(dupeRef || r.duplicate_of.slice(0, 8))}${r.duplicate_score ? " · " + Number(r.duplicate_score).toFixed(2) : ""}</span>`
+    : "";
   return `<article class="card report-card" data-id="${r.id}">
     ${img}
     <div>
