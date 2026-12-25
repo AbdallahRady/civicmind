@@ -160,7 +160,10 @@ async function classifyWithModel(apiKey: string, model: string, description: str
   const body = await res.text();
   if (!res.ok) return { ok: false, status: res.status, error: body.slice(0, 300), latency, model };
   const parsed = extractJson(body);
-  const content = parsed?.choices?.[0]?.message?.content ?? "";
+  const raw = parsed?.choices?.[0]?.message?.content ?? "";
+  const content = Array.isArray(raw)
+    ? raw.map((part: any) => (typeof part === "string" ? part : part?.text ?? "")).join("")
+    : raw;
   const out = extractJson(typeof content === "string" ? content : JSON.stringify(content));
   if (!out) return { ok: false, status: 200, error: "unparseable model output", latency, model };
   return { ok: true, result: out, latency, model, usage: parsed?.usage ?? null };
@@ -173,7 +176,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY") ?? "";
-  const primaryModel = Deno.env.get("VISION_MODEL") ?? "google/gemini-3.5-flash-lite";
+  const primaryModel = Deno.env.get("VISION_MODEL") ?? "openai/gpt-5.4-nano";
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   let form: FormData;
@@ -243,7 +246,7 @@ Deno.serve(async (req: Request) => {
   const attempts: any[] = [];
   if (openRouterKey) {
     const base64 = await blobToBase64(new Blob([bytes], { type: mime }));
-    const models = [primaryModel, "openai/gpt-5.4-nano", "nvidia/nemotron-3.5-super-vl:free"];
+    const models = [primaryModel, "google/gemini-3.5-flash-lite", "nvidia/nemotron-3.5-super-vl:free"];
     for (const m of models) {
       const attempt = await classifyWithModel(openRouterKey, m, description, `data:${mime};base64,${base64}`);
       latency += attempt.latency;
