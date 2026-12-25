@@ -1,0 +1,18 @@
+name: civicmind-keepalive
+# Free Supabase projects pause after a week without traffic. One cheap read a day
+# keeps the live database awake. (GitHub disables schedules after 60 quiet days.)
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the public API
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://htshygyxamzzqpdwycov.supabase.co/rest/v1/categories?select=slug&limit=1" \
+            -H "apikey: sb_publishable_7O2eO_fI6qPS8U67tHrXuA_0euTsOp9")
+          echo "categories endpoint returned $code"
+          test "$code" = "200"
