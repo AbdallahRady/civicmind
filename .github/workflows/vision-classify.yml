@@ -55,4 +55,4 @@ jobs:
           BOT_PASSWORD: ${{ secrets.CIVICMIND_BOT_PASSWORD }}
           MODEL_PATH: tools/civicmind_classifier.pt
           MAX_REPORTS: "12"
-        run: python tools/vision_classify.py
+        run: python -c "import torch.jit, runpy; runpy.run_path('tools/vision_classify.py', run_name='__main__')"
