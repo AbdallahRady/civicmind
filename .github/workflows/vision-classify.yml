@@ -32,8 +32,10 @@ jobs:
       - name: Install CPU-only torch
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.1
-          pip install pillow numpy
+          # the CPU wheel index only keeps recent builds; pin nothing, fall back to PyPI
+          pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
+            || pip install --no-cache-dir torch
+          pip install --no-cache-dir pillow numpy
 
       - name: Fetch model and worker (verified)
         run: |
