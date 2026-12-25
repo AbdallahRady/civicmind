@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=7">
+<link rel="stylesheet" href="./assets/app.css?v=8">
 </head>
 <body>
 <header class="site">
@@ -20,6 +20,8 @@
       <button data-lang="en" aria-pressed="false">EN</button>
     </div>
     <a class="btn ghost sm" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
+    <span id="who" class="small muted"></span>
+    <button id="logoutBtn" class="btn ghost sm hidden" data-i18n="logout">خروج</button>
   </div>
 </header>
 
@@ -82,7 +84,7 @@
 
 <script src="./assets/config.js?v=7"></script>
 <script src="./assets/common.js?v=8"></script>
-<script type="module" src="./assets/officials.js?v=7"></script>
+<script type="module" src="./assets/officials.js?v=8"></script>
 <footer class="site">
   <div class="wrap foot">
     <div>

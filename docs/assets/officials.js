@@ -19,7 +19,8 @@ const CAT_LABELS = {
 function show(view) {
   $("loginView").classList.toggle("hidden", view !== "login");
   $("dashView").classList.toggle("hidden", view !== "dash");
-  $("logoutBtn").classList.toggle("hidden", view !== "dash");
+  const lo = $("logoutBtn");
+  if (lo) lo.classList.toggle("hidden", view !== "dash");
 }
 
 async function signIn(email, password) {
@@ -234,11 +235,11 @@ document.addEventListener("cm:lang", () => {
 
 sb.auth.onAuthStateChange((_event, session) => {
   if (session) {
-    $("who").textContent = session.user.email || "";
+    if ($("who")) $("who").textContent = session.user.email || "";
     show("dash");
     loadCats().then(loadReports);
   } else {
-    $("who").textContent = "";
+    if ($("who")) $("who").textContent = "";
     show("login");
   }
 });
