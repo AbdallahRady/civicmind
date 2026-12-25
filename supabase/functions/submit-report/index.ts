@@ -238,7 +238,8 @@ Deno.serve(async (req: Request) => {
     detail: { has_photo: true, address, hint },
   });
 
-  // 3. AI: classify photo + text
+  // 3. AI: classify photo + text. Anything that throws in here must not leave the
+  // report unclassified: we fall back to the rules engine and say so.
   let ai: any = null;
   let engine = "vision-model";
   let modelUsed = primaryModel;
@@ -262,6 +263,7 @@ Deno.serve(async (req: Request) => {
       : "rules-only(no-model-key)";
   }
 
+  try {
   const categorySlug = CATEGORIES[ai.category] ? ai.category : (hint && CATEGORIES[hint] ? hint : "other");
   const confidence = Math.max(0, Math.min(1, Number(ai.confidence ?? 0.4)));
   const severityRaw = Math.max(1, Math.min(5, Number(ai.severity ?? CATEGORIES[categorySlug].sev)));
@@ -359,6 +361,25 @@ Deno.serve(async (req: Request) => {
     routed_at: new Date().toISOString(),
   }).eq("id", reportId);
   if (updErr) return json({ error: "ai_update_failed", detail: updErr.message, reference }, 500);
+  } catch (aiError) {
+    // Last resort: keep the report, mark it honestly, let an official see it needs a look.
+    const fallback = ruleClassify(description);
+    await db.from("reports").update({
+      category_slug: CATEGORIES[fallback.category] ? fallback.category : "other",
+      department_slug: CATEGORIES[fallback.category]?.dept ?? "service",
+      severity: fallback.severity,
+      status: "assigned",
+      ai: { engine: "rules-after-error", error: String((aiError as Error)?.message ?? aiError).slice(0, 300) },
+      routed_at: new Date().toISOString(),
+    }).eq("id", reportId);
+    await db.from("report_events").insert({
+      report_id: reportId, actor: "ai", kind: "analysis_failed",
+      detail: { error: String((aiError as Error)?.message ?? aiError).slice(0, 300) },
+    });
+    return json({ reference, id: reportId, status: "assigned", analysis: "fallback",
+      message_ar: "تم استلام البلاغ وتوجيهه، والتحليل الكامل هيتعاد تلقائيًا.",
+      category: { slug: fallback.category, confidence: 0.3 } }, 200);
+  }
 
   await db.from("ai_predictions").insert({
     report_id: reportId,

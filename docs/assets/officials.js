@@ -103,7 +103,22 @@ function card(r) {
   const img = r.photo_path
     ? `<a href="${photoUrl(r.photo_path)}" target="_blank" rel="noopener"><img src="${photoUrl(r.photo_path)}" alt=""></a>`
     : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
-  const ai = r.ai || {};
+  const ai = r.ai || null;
+  if (!ai) {
+    return `<article class="card report-card" data-id="${r.id}">
+      ${img}
+      <div>
+        <div class="row" style="justify-content:space-between;gap:8px">
+          <div class="row" style="gap:8px"><b class="mono">${CM.esc(r.reference)}</b>
+            <span class="chip">${CM.esc(catLabel)}</span></div>
+          <span class="small muted">${CM.date(r.created_at)}</span>
+        </div>
+        <p class="small" style="margin:8px 0 6px">${CM.esc(r.description).slice(0, 220)}</p>
+        <p class="small" style="color:var(--crit)">${CM.lang === "ar" ? "التحليل الآلي لم يكتمل على البلاغ ده. البلاغ محفوظ ومحتاج إعادة تحليل." : "The automated analysis did not finish on this report. It is saved and needs a re-run."}</p>
+        <div class="small muted">${CM.esc(r.address || "")}</div>
+      </div>
+    </article>`;
+  }
   const summary = CM.lang === "ar" ? (ai.summary_ar || "") : (ai.summary_en || "");
   const dupeRef = r.duplicate_of ? (rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
   const dupe = r.duplicate_of
