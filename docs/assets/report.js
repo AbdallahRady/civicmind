@@ -129,15 +129,38 @@
         body: fd
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || data.detail || res.status);
+      if (!res.ok) { CM.toast(explain(data), true); return; }
       showResult(data);
     } catch (err) {
-      CM.toast(CM.t("err_generic") + " (" + err.message + ")", true);
+      const offline = err && /fetch|network|load failed/i.test(String(err.message));
+      CM.toast(offline
+        ? (CM.lang === "ar" ? "الشبكة قطعت قبل ما البلاغ يوصل. جرّب تاني والنت ثابت." : "The connection dropped before the report arrived. Try again on a stable network.")
+        : CM.t("err_generic"), true);
     } finally {
       btn.disabled = false;
       btn.textContent = CM.t("f_submit");
     }
   });
+
+  const MESSAGES = {
+    photo_required: ["لازم صورة للمشكلة.", "A photo is required."],
+    photo_too_large: ["الصورة كبيرة أوي (الحد ٨ ميجا). صوّرها تاني بجودة أقل.", "That photo is over 8 MB. Take it again at a lower quality."],
+    unsupported_photo_type: ["الصيغة دي مش مدعومة. صوّر المشكلة بكاميرا الموبايل أو حوّلها JPG.", "That image format is not supported. Use a camera photo or convert it to JPG."],
+    description_too_short: ["اكتب وصف أوضح (١٠ حروف على الأقل).", "Write a clearer description (10 characters minimum)."],
+    location_required: ["حدّد مكان المشكلة على الخريطة الأول.", "Set the location on the map first."],
+    photo_upload_failed: ["الصورة ماوصلتش للسيرفر. جرّب تاني.", "The photo did not upload. Try again."],
+    insert_failed: ["البلاغ ماتسجلش. جرّب تاني بعد شوية.", "The report was not saved. Try again shortly."],
+    reference_failed: ["مشكلة مؤقتة في السيرفر. جرّب تاني.", "A temporary server problem. Try again."],
+    ai_update_failed: ["البلاغ اتسجل بس التحليل مكملش. هيتحلل تلقائيًا.", "The report was saved but the analysis did not finish. It will be retried."]
+  };
+  function explain(data) {
+    const code = (data && data.error) || "unknown";
+    const m = MESSAGES[code];
+    if (m) return CM.lang === "ar" ? m[0] : m[1];
+    return CM.lang === "ar"
+      ? "البلاغ مابعتش (" + code + "). جرّب تاني، ولو كرر قوللي."
+      : "The report was not sent (" + code + "). Try again and tell me if it repeats.";
+  }
 
   function showResult(d) {
     $("formWrap").classList.add("hidden");

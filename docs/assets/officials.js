@@ -90,6 +90,13 @@ function breakdownHtml(b) {
   }).join("");
 }
 
+function engineLabel(ai) {
+  const e = String((ai && ai.engine) || "");
+  if (e.indexOf("vision-model") === 0) return CM.lang === "ar" ? "نموذج الرؤية" : "Vision model";
+  if (e.indexOf("rules") === 0) return CM.lang === "ar" ? "تصنيف احتياطي بالكلمات (الموديل غير متاح)" : "Keyword fallback (model unavailable)";
+  return e || "—";
+}
+
 function card(r) {
   const cat = CAT_LABELS[r.category_slug] || [r.category_slug || "—", r.category_slug || "—"];
   const catLabel = CM.lang === "ar" ? cat[0] : cat[1];
@@ -128,7 +135,7 @@ function card(r) {
         <button class="btn ghost sm" data-toggle="${r.id}">${CM.t("details")}</button>
       </div>
       <div class="hidden" data-detail="${r.id}" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
-        <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${CM.esc(ai.engine || "—")} · ${CM.esc(ai.model || "")} · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}% · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}</div>
+        <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${engineLabel(ai)}${ai.model ? " · " + CM.esc(ai.model) : ""} · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}% · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}</div>
         ${breakdownHtml(r.priority_breakdown)}
         ${ai.rationale_ar ? `<p class="small muted" style="margin-top:8px">${CM.esc(CM.lang === "ar" ? ai.rationale_ar : (ai.rationale_en || ai.rationale_ar))}</p>` : ""}
         ${r.duplicate_score ? `<p class="small muted">${CM.t("dupe_of")}: ${Number(r.duplicate_score).toFixed(2)}</p>` : ""}

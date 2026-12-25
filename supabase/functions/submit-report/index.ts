@@ -247,7 +247,7 @@ Deno.serve(async (req: Request) => {
     for (const m of models) {
       const attempt = await classifyWithModel(openRouterKey, m, description, `data:${mime};base64,${base64}`);
       latency += attempt.latency;
-      if (attempt.ok) { ai = attempt.result; modelUsed = m; break; }
+      if (attempt.ok) { ai = attempt.result; modelUsed = m; engine = "vision-model"; break; }
       attempts.push({ model: m, status: attempt.status, error: attempt.error });
       engine = `vision-model-fallback(${attempt.status})`;
     }
