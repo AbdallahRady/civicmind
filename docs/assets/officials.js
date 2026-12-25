@@ -21,6 +21,8 @@ function show(view) {
   $("dashView").classList.toggle("hidden", view !== "dash");
   const lo = $("logoutBtn");
   if (lo) lo.classList.toggle("hidden", view !== "dash");
+  const nav = document.querySelector('header.site a[href="./officials.html"]');
+  if (nav) nav.classList.toggle("hidden", view === "dash");
 }
 
 async function signIn(email, password) {
