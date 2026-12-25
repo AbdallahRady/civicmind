@@ -173,7 +173,7 @@
     $("rConf").textContent = CM.t("res_conf") + ": " + Math.round(d.category.confidence * 100) + "%";
     $("rDept").textContent = d.department.ar;
     const s = d.ai.summary_ar || d.ai.summary_en || "";
-    $("rSummary").textContent = s ? "🤖 " + s : "";
+    $("rSummary").innerHTML = s ? `<b>${CM.t("res_summary")}:</b> ` + CM.esc(s) : "";
     $("rDup").textContent = d.duplicates.linked
       ? CM.t("res_dup_yes") + ": " + d.duplicates.of
       : "";

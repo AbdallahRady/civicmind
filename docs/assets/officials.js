@@ -143,7 +143,7 @@ function card(r) {
         <span class="small muted">${CM.date(r.created_at)}</span>
       </div>
       <p class="small" style="margin:8px 0 6px">${CM.esc(r.description).slice(0, 220)}</p>
-      ${summary ? `<p class="small muted" style="margin:0 0 6px">🤖 ${CM.esc(summary)}</p>` : ""}
+      ${summary ? `<p class="small muted" style="margin:0 0 6px"><b>${CM.t("res_summary")}:</b> ${CM.esc(summary)}</p>` : ""}
       <div class="small muted">${CM.esc(r.address || "")} · ${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)}</div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
         <div class="row" style="gap:8px">

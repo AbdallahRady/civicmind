@@ -90,3 +90,14 @@ footer.site{padding:34px 0;color:var(--muted);font-size:.86rem;border-top:1px so
 .photo-drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;background:#fff;cursor:pointer}
 .photo-drop.has{border-style:solid;border-color:var(--brand);background:var(--brand-soft)}
 .photo-drop img{max-height:190px;border-radius:8px;margin-top:10px}
+/* product chrome */
+.brandtext{display:flex;flex-direction:column;line-height:1.15}
+.brandtext b{font-size:1.02rem;font-weight:700}
+.brandtext .tag{font-size:.72rem;color:var(--muted);font-weight:500}
+.chip.city{background:var(--brand-soft);color:var(--brand-dark);border-color:#cfe3dc}
+.note{border-inline-start:3px solid var(--brand);padding:14px 18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brand);flex:0 0 8px}
+footer.site .foot{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:26px;padding:6px 0 0}
+footer.site .foot p{margin:0 0 6px}
+.small-brand{font-size:.98rem;margin-bottom:8px}
+@media(max-width:760px){footer.site .foot{grid-template-columns:1fr;gap:18px}}
