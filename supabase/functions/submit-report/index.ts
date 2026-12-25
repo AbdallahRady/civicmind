@@ -240,6 +240,7 @@ Deno.serve(async (req: Request) => {
   let engine = "vision-model";
   let modelUsed = primaryModel;
   let latency = 0;
+  const attempts: any[] = [];
   if (openRouterKey) {
     const base64 = await blobToBase64(new Blob([bytes], { type: mime }));
     const models = [primaryModel, "google/gemini-2.0-flash-exp:free", "qwen/qwen2.5-vl-72b-instruct:free"];
@@ -247,12 +248,15 @@ Deno.serve(async (req: Request) => {
       const attempt = await classifyWithModel(openRouterKey, m, description, `data:${mime};base64,${base64}`);
       latency += attempt.latency;
       if (attempt.ok) { ai = attempt.result; modelUsed = m; break; }
+      attempts.push({ model: m, status: attempt.status, error: attempt.error });
       engine = `vision-model-fallback(${attempt.status})`;
     }
   }
   if (!ai) {
     ai = ruleClassify(description);
-    engine = openRouterKey ? "rules-fallback" : "rules-only(no-model-key)";
+    engine = openRouterKey
+      ? "rules-fallback(" + attempts.map((a) => `${a.model.split("/").pop()}:${a.status}`).join(",") + ")"
+      : "rules-only(no-model-key)";
   }
 
   const categorySlug = CATEGORIES[ai.category] ? ai.category : (hint && CATEGORIES[hint] ? hint : "other");
@@ -333,6 +337,7 @@ Deno.serve(async (req: Request) => {
     urgency_signals: ai.urgency_signals ?? [],
     is_civic_issue: ai.is_civic_issue !== false,
     latency_ms: latency,
+    model_attempts: attempts,
   };
 
   const { error: updErr } = await db.from("reports").update({
