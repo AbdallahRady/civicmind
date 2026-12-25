@@ -173,7 +173,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY") ?? "";
-  const primaryModel = Deno.env.get("VISION_MODEL") ?? "google/gemini-2.5-flash";
+  const primaryModel = Deno.env.get("VISION_MODEL") ?? "google/gemini-3.5-flash-lite";
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   let form: FormData;
@@ -243,7 +243,7 @@ Deno.serve(async (req: Request) => {
   const attempts: any[] = [];
   if (openRouterKey) {
     const base64 = await blobToBase64(new Blob([bytes], { type: mime }));
-    const models = [primaryModel, "google/gemini-2.0-flash-exp:free", "qwen/qwen2.5-vl-72b-instruct:free"];
+    const models = [primaryModel, "openai/gpt-5.4-nano", "nvidia/nemotron-3.5-super-vl:free"];
     for (const m of models) {
       const attempt = await classifyWithModel(openRouterKey, m, description, `data:${mime};base64,${base64}`);
       latency += attempt.latency;
