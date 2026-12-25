@@ -179,6 +179,17 @@ Deno.serve(async (req: Request) => {
   const primaryModel = Deno.env.get("VISION_MODEL") ?? "openai/gpt-5.4-nano";
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
+  // Officials can ask for the analysis to be re-run on a report whose first attempt failed.
+  if ((req.headers.get("content-type") ?? "").includes("application/json")) {
+    const body = await req.json().catch(() => ({} as any));
+    if (body?.action !== "reanalyse") return json({ error: "unknown_action" }, 400);
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "auth_required" }, 401);
+    const { data: userData, error: userErr } = await db.auth.getUser(token);
+    if (userErr || !userData?.user) return json({ error: "auth_required" }, 401);
+    return await reanalyse(String(body.report_id ?? ""), db, openRouterKey, primaryModel);
+  }
+
   let form: FormData;
   try {
     form = await req.formData();
@@ -238,6 +249,9 @@ Deno.serve(async (req: Request) => {
     detail: { has_photo: true, address, hint },
   });
 
+  let payload: any;
+  try {
+    payload = await (async () => {
   // 3. AI: classify photo + text
   let ai: any = null;
   let engine = "vision-model";
@@ -379,7 +393,7 @@ Deno.serve(async (req: Request) => {
       detail: { duplicate_of: best!.reference, score: best!.score, distance_m: best!.distance_m } }] : []),
   ]);
 
-  return json({
+  return {
     id: reportId,
     reference,
     status: "assigned",
@@ -389,8 +403,136 @@ Deno.serve(async (req: Request) => {
     priority: { score: breakdown.score, band, components: breakdown.components },
     duplicates: { linked: isDuplicate, of: isDuplicate ? best!.reference : null, score: isDuplicate ? best!.score : null, candidates: candidates.slice(0, 3) },
     ai: aiRecord,
-  });
+  };
+    })();
+  } catch (aiError) {
+    // The report row already exists. Never lose it: classify with the rules engine,
+    // route it anyway, and record that the model stage failed so an official can re-run it.
+    const reason = String((aiError as Error)?.message ?? aiError).slice(0, 300);
+    const fallback = ruleClassify(description);
+    const slug = CATEGORIES[fallback.category] ? fallback.category : "other";
+    await db.from("reports").update({
+      category_slug: slug,
+      department_slug: CATEGORIES[slug].dept,
+      severity: fallback.severity,
+      affected_area_m2: 40,
+      status: "assigned",
+      priority_score: 0.35,
+      priority_band: "medium",
+      ai: { engine: "analysis-failed", error: reason, category: slug, confidence: 0.3 },
+      routed_at: new Date().toISOString(),
+    }).eq("id", reportId);
+    await db.from("report_events").insert({
+      report_id: reportId, actor: "ai", kind: "analysis_failed", detail: { error: reason },
+    });
+    payload = {
+      id: reportId, reference, status: "assigned", photo_url: photoUrl, analysis: "fallback",
+      category: { slug, ar: CATEGORIES[slug].ar, en: CATEGORIES[slug].en, confidence: 0.3 },
+      department: { slug: CATEGORIES[slug].dept, ar: DEPT_AR[CATEGORIES[slug].dept] },
+      priority: { score: 0.35, band: "medium", components: {} },
+      duplicates: { linked: false, of: null, score: null, candidates: [] },
+      ai: { engine: "analysis-failed", error: reason },
+    };
+  }
+  return json(payload);
 });
+
+// Re-run the analysis on an existing report (officials only, checked by the caller).
+async function reanalyse(reportId: string, db: any, openRouterKey: string, primaryModel: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(reportId)) return json({ error: "bad_report_id" }, 400);
+  const { data: report, error } = await db.from("reports").select("*").eq("id", reportId).single();
+  if (error || !report) return json({ error: "report_not_found" }, 404);
+
+  let dataUrl: string | null = null;
+  if (report.photo_path) {
+    const dl = await db.storage.from("report-photos").download(report.photo_path);
+    if (!dl.error && dl.data) {
+      dataUrl = `data:${dl.data.type || "image/jpeg"};base64,${await blobToBase64(dl.data)}`;
+    }
+  }
+
+  let ai: any = null;
+  let engine = "vision-model";
+  let modelUsed = primaryModel;
+  let latency = 0;
+  const attempts: any[] = [];
+  if (openRouterKey) {
+    for (const m of [primaryModel, "google/gemini-3.5-flash-lite", "nvidia/nemotron-3.5-super-vl:free"]) {
+      const attempt = await classifyWithModel(openRouterKey, m, report.description, dataUrl);
+      latency += attempt.latency;
+      if (attempt.ok) { ai = attempt.result; modelUsed = m; break; }
+      attempts.push({ model: m, status: attempt.status, error: attempt.error });
+    }
+  }
+  if (!ai) { ai = ruleClassify(report.description); engine = "rules-fallback"; }
+
+  const slug = CATEGORIES[ai.category] ? ai.category : "other";
+  const confidence = Math.max(0, Math.min(1, Number(ai.confidence ?? 0.4)));
+  const severity = Math.max(1, Math.min(5, Number(ai.severity ?? CATEGORIES[slug].sev)));
+  const areaM2 = Math.max(1, Math.min(5000, Number(ai.affected_area_m2 ?? 40)));
+
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const dLat = 0.0055, dLng = 0.0055;
+  const { data: nearby } = await db.from("reports")
+    .select("id, lat, lng")
+    .gte("created_at", since)
+    .gte("lat", report.lat - dLat).lte("lat", report.lat + dLat)
+    .gte("lng", report.lng - dLng).lte("lng", report.lng + dLng)
+    .neq("id", reportId).limit(80);
+  const nearbyCount = (nearby ?? []).filter((r: any) => haversine(report.lat, report.lng, r.lat, r.lng) <= 300).length;
+
+  const s = Math.min(1, severity / 5);
+  const f = Math.min(1, nearbyCount / 12);
+  const a = Math.min(1, areaM2 / 1500);
+  const score = s * 0.35 + f * 0.25 + a * 0.20 + 1 * 0.20;
+  const band = score >= 0.70 ? "critical" : score >= 0.55 ? "high" : score >= 0.40 ? "medium" : "low";
+  const breakdown = {
+    score: Math.round(score * 1000) / 1000,
+    components: {
+      severity: { value: +s.toFixed(3), weight: 0.35, contribution: +(s * 0.35).toFixed(3), reason: "AI severity" },
+      frequency: { value: +f.toFixed(3), weight: 0.25, contribution: +(f * 0.25).toFixed(3), reason: `${nearbyCount} reports within 300 m in the last 30 days` },
+      affected_area: { value: +a.toFixed(3), weight: 0.20, contribution: +(a * 0.20).toFixed(3), reason: `${Math.round(areaM2)} m² estimated` },
+      time: { value: 1, weight: 0.20, contribution: 0.20, reason: "recency decay over 45 days" },
+    },
+    nearby_report_count: nearbyCount,
+    weights: { severity: 0.35, frequency: 0.25, affected_area: 0.20, time: 0.20 },
+    computed_at: new Date().toISOString(),
+  };
+  const dept = CATEGORIES[slug].dept;
+  const aiRecord = {
+    engine, model: modelUsed, category: slug, confidence: +confidence.toFixed(3),
+    severity, affected_area_m2: Math.round(areaM2),
+    summary_ar: ai.summary_ar ?? "", summary_en: ai.summary_en ?? "",
+    rationale_ar: ai.rationale_ar ?? "", rationale_en: ai.rationale_en ?? "",
+    urgency_signals: ai.urgency_signals ?? [], is_civic_issue: ai.is_civic_issue !== false,
+    latency_ms: latency, model_attempts: attempts,
+  };
+
+  const { error: updErr } = await db.from("reports").update({
+    category_slug: slug, category_confidence: confidence, department_slug: dept,
+    severity, affected_area_m2: Math.round(areaM2), status: "assigned",
+    priority_score: breakdown.score, priority_band: band, priority_breakdown: breakdown,
+    ai: aiRecord, routed_at: new Date().toISOString(),
+  }).eq("id", reportId);
+  if (updErr) return json({ error: "ai_update_failed", detail: updErr.message }, 500);
+
+  await db.from("ai_predictions").insert({
+    report_id: reportId, engine, model_name: modelUsed, predicted_category: slug,
+    confidence, all_scores: aiRecord, latency_ms: latency, requires_review: confidence < 0.55,
+  });
+  await db.from("report_events").insert([
+    { report_id: reportId, actor: "ai", kind: "reanalysed", detail: { engine, model: modelUsed } },
+    { report_id: reportId, actor: "ai", kind: "routed", detail: { department: dept, name_ar: DEPT_AR[dept] } },
+  ]);
+
+  return json({
+    id: reportId, reference: report.reference, status: "assigned",
+    category: { slug, ar: CATEGORIES[slug].ar, en: CATEGORIES[slug].en, confidence: +confidence.toFixed(3) },
+    department: { slug: dept, ar: DEPT_AR[dept] },
+    priority: { score: breakdown.score, band, components: breakdown.components },
+    ai: aiRecord,
+  });
+}
 
 async function blobToBase64(blob: Blob): Promise<string> {
   const buf = new Uint8Array(await blob.arrayBuffer());

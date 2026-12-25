@@ -104,6 +104,9 @@ function card(r) {
     ? `<a href="${photoUrl(r.photo_path)}" target="_blank" rel="noopener"><img src="${photoUrl(r.photo_path)}" alt=""></a>`
     : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
   const ai = r.ai || null;
+  if (ai && String(ai.engine || "").indexOf("analysis-failed") === 0) {
+    ai.engine = "rules-after-error";
+  }
   if (!ai) {
     return `<article class="card report-card" data-id="${r.id}">
       ${img}
@@ -115,7 +118,10 @@ function card(r) {
         </div>
         <p class="small" style="margin:8px 0 6px">${CM.esc(r.description).slice(0, 220)}</p>
         <p class="small" style="color:var(--crit)">${CM.lang === "ar" ? "التحليل الآلي لم يكتمل على البلاغ ده. البلاغ محفوظ ومحتاج إعادة تحليل." : "The automated analysis did not finish on this report. It is saved and needs a re-run."}</p>
-        <div class="small muted">${CM.esc(r.address || "")}</div>
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="small muted">${CM.esc(r.address || "")}</div>
+          <button class="btn sm" data-reanalyse="${r.id}">${CM.lang === "ar" ? "أعد التحليل" : "Re-analyse"}</button>
+        </div>
       </div>
     </article>`;
   }
@@ -169,6 +175,31 @@ function render() {
 
 $("list").addEventListener("click", async (e) => {
   const t = e.target;
+  const id = t.dataset.reanalyse;
+  if (id) {
+    t.disabled = true;
+    t.textContent = CM.lang === "ar" ? "بيحلل..." : "Analysing...";
+    try {
+      const { data: sess } = await sb.auth.getSession();
+      const token = sess?.session?.access_token;
+      if (!token) throw new Error("no session");
+      const res = await fetch(CFG.SUBMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + token },
+        body: JSON.stringify({ action: "reanalyse", report_id: id }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || res.status);
+      CM.toast(CM.lang === "ar" ? "تم التحليل من جديد" : "Analysis re-run");
+      await loadReports();
+      return;
+    } catch (err) {
+      CM.toast(CM.lang === "ar" ? "إعادة التحليل ماحصلتش، جرّب تاني" : "The re-run failed, try again", true);
+      t.disabled = false;
+      t.textContent = CM.lang === "ar" ? "أعد التحليل" : "Re-analyse";
+      return;
+    }
+  }
   if (t.dataset.toggle) {
     const d = document.querySelector(`[data-detail="${t.dataset.toggle}"]`);
     if (d) d.classList.toggle("hidden");
