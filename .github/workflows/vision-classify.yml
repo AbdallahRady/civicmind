@@ -1,0 +1,56 @@
+name: civicmind-vision-classify
+# Runs the fine-tuned EfficientNet-B0 CivicMind classifier over reports that were
+# only classified by the keyword fallback, then writes the category, confidence
+# and recomputed priority back to Supabase. Free: public repo, standard runner,
+# CPU-only torch, no model key needed.
+#
+# The model and worker script are fetched from their public read-only links and
+# verified by sha256, so the repo stays small and there is no binary in git.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: civicmind-vision-classify
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  MODEL_ID: 17CGbp2zDWA9BaLi9Hh0m8pHzydDGdUIB
+  MODEL_SHA256: 324ec4ce7bd5d19a1c637a47c99d53722f2408a1a9668f3f128f7c03d6a28829
+  SCRIPT_ID: 1rqd5Ymr9fVbVg17SzNb-vDQIY_wFoyBT
+  SCRIPT_SHA256: 9cc73b663cbe89f30a2c033b9d97085f148c6042d1c49b25952dd824bedefaab
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install CPU-only torch
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.4.1
+          pip install pillow numpy
+
+      - name: Fetch model and worker (verified)
+        run: |
+          set -euo pipefail
+          mkdir -p tools
+          curl -sSL --retry 3 "https://drive.usercontent.google.com/download?id=${MODEL_ID}&export=download&confirm=t" -o tools/civicmind_classifier.pt
+          curl -sSL --retry 3 "https://drive.usercontent.google.com/download?id=${SCRIPT_ID}&export=download&confirm=t" -o tools/vision_classify.py
+          echo "${MODEL_SHA256}  tools/civicmind_classifier.pt" | sha256sum -c -
+          echo "${SCRIPT_SHA256}  tools/vision_classify.py" | sha256sum -c -
+          ls -l tools
+
+      - name: Classify pending reports
+        env:
+          SUPABASE_URL: "https://htshygyxamzzqpdwycov.supabase.co"
+          SUPABASE_KEY: "sb_publishable_7O2eO_fI6qPS8U67tHrXuA_0euTsOp9"
+          BOT_EMAIL: ${{ secrets.CIVICMIND_BOT_EMAIL }}
+          BOT_PASSWORD: ${{ secrets.CIVICMIND_BOT_PASSWORD }}
+          MODEL_PATH: tools/civicmind_classifier.pt
+          MAX_REPORTS: "12"
+        run: python tools/vision_classify.py
