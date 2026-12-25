@@ -19,31 +19,29 @@ permissions:
   contents: read
 
 env:
-  MODEL_ID: 17CGbp2zDWA9BaLi9Hh0m8pHzydDGdUIB
-  MODEL_SHA256: 324ec4ce7bd5d19a1c637a47c99d53722f2408a1a9668f3f128f7c03d6a28829
-  SCRIPT_ID: 1rqd5Ymr9fVbVg17SzNb-vDQIY_wFoyBT
-  SCRIPT_SHA256: 9cc73b663cbe89f30a2c033b9d97085f148c6042d1c49b25952dd824bedefaab
+  MODEL_ID: 1cnCRc7TqGnptmBSGr5W7bt4s3ls-Wv4o
+  MODEL_SHA256: e76d205c41facc517bc78c40a8e9d85a2312f503f2fcc39f6f9714e5d353be18
+  SCRIPT_ID: 17W3RmJoDn3aVqvkQoBudCAuCBS01rhum
+  SCRIPT_SHA256: d43a0f65b5f5039197586d6577d26d32aaae4279f9794d70475118ca836be46c
 
 jobs:
   classify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Install CPU-only torch
+      - name: Install onnxruntime
         run: |
           python -m pip install --upgrade pip
           # the CPU wheel index only keeps recent builds; pin nothing, fall back to PyPI
-          pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch \
-            || pip install --no-cache-dir torch
-          pip install --no-cache-dir pillow numpy
+          pip install --no-cache-dir onnxruntime pillow numpy
 
       - name: Fetch model and worker (verified)
         run: |
           set -euo pipefail
           mkdir -p tools
-          curl -sSL --retry 3 "https://drive.usercontent.google.com/download?id=${MODEL_ID}&export=download&confirm=t" -o tools/civicmind_classifier.pt
+          curl -sSL --retry 3 "https://drive.usercontent.google.com/download?id=${MODEL_ID}&export=download&confirm=t" -o tools/civicmind_classifier.onnx
           curl -sSL --retry 3 "https://drive.usercontent.google.com/download?id=${SCRIPT_ID}&export=download&confirm=t" -o tools/vision_classify.py
-          echo "${MODEL_SHA256}  tools/civicmind_classifier.pt" | sha256sum -c -
+          echo "${MODEL_SHA256}  tools/civicmind_classifier.onnx" | sha256sum -c -
           echo "${SCRIPT_SHA256}  tools/vision_classify.py" | sha256sum -c -
           ls -l tools
 
@@ -53,6 +51,6 @@ jobs:
           SUPABASE_KEY: "sb_publishable_7O2eO_fI6qPS8U67tHrXuA_0euTsOp9"
           BOT_EMAIL: ${{ secrets.CIVICMIND_BOT_EMAIL }}
           BOT_PASSWORD: ${{ secrets.CIVICMIND_BOT_PASSWORD }}
-          MODEL_PATH: tools/civicmind_classifier.pt
+          MODEL_PATH: tools/civicmind_classifier.onnx
           MAX_REPORTS: "12"
-        run: python -c "import torch.jit, runpy; runpy.run_path('tools/vision_classify.py', run_name='__main__')"
+        run: python tools/vision_classify.py
