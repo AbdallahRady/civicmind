@@ -95,8 +95,31 @@ function wire() {
   $("scrim").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-  $("askForm").addEventListener("submit", (e) => { e.preventDefault(); ask($("askInput").value); });
-  renderSuggestions();
+  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); chatSend($("chatInput").value); });
+  $("chatInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatSend($("chatInput").value); }
+  });
+  $("chatInput").addEventListener("input", () => {
+    const el = $("chatInput");
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 160) + "px";
+  });
+  $("chatNew").addEventListener("click", chatReset);
+  $("chatBody").addEventListener("click", (e) => {
+    const ref = e.target.closest("[data-ref]");
+    if (ref && ref.dataset.ref) {
+      const row = state.rows.find((r) => r.reference === ref.dataset.ref);
+      if (row) openDrawer(row);
+      return;
+    }
+    const q = e.target.closest("[data-q]");
+    if (q && q.dataset.q) chatSend(q.dataset.q);
+  });
+  $("chatStarters").addEventListener("click", (e) => {
+    const q = e.target.closest("[data-q]");
+    if (q && q.dataset.q) chatSend(q.dataset.q);
+  });
+  chatInit();
 
   document.addEventListener("cm:lang", () => {
     const chip = $("scopeChip");
@@ -107,7 +130,6 @@ function wire() {
         chip.textContent = d ? CM.deptLabel(d.slug, d.name_ar, d.name_en) : state.me.department_slug;
       }
     }
-    renderSuggestions();
     renderAll();
     if (state.current) openDrawer(state.current, true);
   });
@@ -116,11 +138,12 @@ function wire() {
 function selectTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
-  ["queue", "map", "insights", "ask"].forEach((p) => {
+  ["queue", "map", "insights", "assistant"].forEach((p) => {
     $("panel-" + p).classList.toggle("hidden", p !== tab);
   });
   if (tab === "map") renderMap();
   if (tab === "insights") renderInsights();
+  if (tab === "assistant") { chatRender(); chatScroll(); }
 }
 
 /* ---------------------------------------------------------------- data */
@@ -557,8 +580,8 @@ async function loadBriefing(refresh) {
     // than show a dead box to an official.
     const card = document.querySelector(".ai-card");
     if (card) card.classList.add("hidden");
-    const askTab = document.querySelector('.tab[data-tab="ask"]');
-    if (askTab) askTab.classList.add("hidden");
+    const assistantTab = document.querySelector('.tab[data-tab="assistant"]');
+    if (assistantTab) assistantTab.classList.add("hidden");
   }
 }
 
@@ -592,57 +615,148 @@ function renderBriefing(out) {
     ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
 }
 
-function renderSuggestions() {
-  const box = $("sugg");
-  if (!box) return;
-  box.innerHTML = ["ask_sugg1", "ask_sugg2", "ask_sugg3", "ask_sugg4"]
-    .map((k) => `<button type="button" data-q="${CM.esc(CM.t(k))}">${CM.esc(CM.t(k))}</button>`).join("");
-  box.querySelectorAll("button").forEach((b) => {
-    b.addEventListener("click", () => { $("askInput").value = b.dataset.q; ask(b.dataset.q); });
-  });
+/* ---------------------------------------------------------------- assistant */
+const CHAT = { messages: [], lastRefs: [], busy: false, starters: [], loaded: false };
+
+function chatKey() { return "cm_chat_" + ((state.me && (state.me.email || state.me.role)) || "anon"); }
+function chatLoad() {
+  try { const raw = JSON.parse(localStorage.getItem(chatKey()) || "[]"); CHAT.messages = Array.isArray(raw) ? raw : []; }
+  catch { CHAT.messages = []; }
+}
+function chatSave() {
+  try { localStorage.setItem(chatKey(), JSON.stringify(CHAT.messages.slice(-24))); } catch { /* storage full or blocked */ }
 }
 
-async function ask(question) {
-  question = (question || "").trim();
-  if (question.length < 3) return;
-  const out = $("askOut");
-  const btn = $("askBtn");
-  btn.disabled = true;
-  out.innerHTML = `<div class="card pad"><div class="small muted">${CM.t("ask_thinking")}</div>
-    <div class="skeleton" style="width:70%;margin-top:10px"></div></div>`;
-  // Answer in the language the question was asked in, not the UI language.
-  const askedInArabic = /[\u0600-\u06FF]/.test(question);
-  const replyLang = askedInArabic ? "ar" : (CM.lang === "ar" ? "ar" : "en");
-  try {
-    const res = await aiCall({ action: "ask", question, lang: replyLang });
-    const lang = replyLang;
-    const rep = (res.reply && (res.reply[lang] || res.reply.ar)) || {};
-    const rows = (res.rows && res.rows.rows) || [];
-    const cols = rows.length ? Object.keys(rows[0]) : [];
-    out.innerHTML = `
-      <div class="card pad">
-        <div class="answer">
-          <p class="small" style="margin:0"><b>${CM.esc(rep.answer || "")}</b></p>
-          ${(rep.points || []).length ? `<ul>${rep.points.map((p) => `<li>${CM.esc(p)}</li>`).join("")}</ul>` : ""}
-        </div>
-        <div class="meta-line">
-          <span>${CM.t("ask_intent")}: <b class="mono">${CM.esc(res.intent || "—")}</b></span>
-          ${res.params ? `<span class="mono">days=${res.params.days ?? "—"} · limit=${res.params.limit ?? "—"}${res.params.q ? " · q=" + CM.esc(res.params.q) : ""}</span>` : ""}
-          ${res.model ? `<span>${CM.esc(String(res.model).split("/").pop())}</span>` : ""}
-          <span>${CM.num(rows.length)} ${CM.t("ask_rows")}</span>
-        </div>
-        ${rows.length ? `<div class="table-wrap" style="margin-top:14px;max-height:320px">
-          <table><thead><tr>${cols.map((c) => `<th>${CM.esc(c)}</th>`).join("")}</tr></thead>
-          <tbody>${rows.slice(0, 25).map((r) => `<tr>${cols.map((c) => `<td class="small">${CM.esc(
-            typeof r[c] === "object" ? JSON.stringify(r[c]) : String(r[c] ?? "—"))}</td>`).join("")}</tr>`).join("")}</tbody>
-          </table></div>` : `<div class="muted small" style="margin-top:12px">${CM.t("ask_empty")}</div>`}
-      </div>`;
-  } catch (err) {
-    const msg = String(err.message || err);
-    out.innerHTML = `<div class="card pad small">${msg === "too_many_questions" ? CM.t("ask_limit") : CM.t("err_generic")}</div>`;
-  } finally {
-    btn.disabled = false;
+function chatBold(t) { return t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+
+// Render the model's plain text: paragraphs plus "- " bullets. Escaped first.
+function chatText(text) {
+  const lines = CM.esc(text || "").split(/\n+/);
+  let out = "", inList = false;
+  lines.forEach((raw) => {
+    const line = raw.trim();
+    const bullet = line.match(/^[-•*]\s+(.*)$/);
+    if (bullet) {
+      if (!inList) { out += "<ul>"; inList = true; }
+      out += "<li>" + chatBold(bullet[1]) + "</li>";
+    } else {
+      if (inList) { out += "</ul>"; inList = false; }
+      if (line) out += "<p>" + chatBold(line) + "</p>";
+    }
+  });
+  if (inList) out += "</ul>";
+  return out;
+}
+
+function chatRefHtml(r) {
+  const row = state.rows.find((x) => x.reference === r.reference);
+  const cat = row ? CM.catLabel(row.category_slug) : "";
+  return `<button class="chat-ref" type="button" data-ref="${CM.esc(r.reference)}"${row ? "" : " disabled"}>
+      <span class="cr-top"><b class="mono">${CM.esc(r.reference)}</b>${row ? `<i class="chip band-${CM.esc(row.priority_band)}">${CM.esc(CM.bandLabel(row.priority_band))}</i>` : ""}</span>
+      ${cat ? `<span class="cr-cat">${CM.esc(cat)}</span>` : ""}
+      ${r.note ? `<span class="cr-why">${CM.esc(r.note)}</span>` : ""}
+    </button>`;
+}
+
+function chatBubble(m) {
+  if (m.role === "user") {
+    return `<div class="msg me"><div class="bubble">${chatText(m.text)}</div></div>`;
   }
+  const refs = (m.refs || []).length
+    ? `<div class="chat-refs"><span class="lbl">${CM.t("chat_refs")}</span><div class="ref-grid">${m.refs.map(chatRefHtml).join("")}</div></div>`
+    : "";
+  const follow = (m.followups || []).length
+    ? `<div class="chat-follow"><span class="lbl">${CM.t("chat_follow")}</span><div class="fu-row">${m.followups
+        .map((f) => `<button type="button" class="follow" data-q="${CM.esc(f)}">${CM.esc(f)}</button>`).join("")}</div></div>`
+    : "";
+  return `<div class="msg ai"><span class="ava" aria-hidden="true">◈</span><div class="bubble">${chatText(m.text)}${refs}${follow}</div></div>`;
+}
+
+function chatScroll() {
+  const body = $("chatBody");
+  if (body) body.scrollTop = body.scrollHeight;
+}
+
+function chatRender() {
+  const body = $("chatBody");
+  if (!body) return;
+  if (!CHAT.messages.length) {
+    body.innerHTML = `<div class="chat-welcome"><span class="ava big" aria-hidden="true">◈</span>
+      <p>${CM.esc(CM.t("chat_welcome"))}</p></div>`;
+  } else {
+    body.innerHTML = CHAT.messages.map(chatBubble).join("");
+  }
+  if (CHAT.busy) {
+    body.insertAdjacentHTML("beforeend",
+      `<div class="msg ai typing"><span class="ava" aria-hidden="true">◈</span><div class="bubble"><span class="dots"><i></i><i></i><i></i></span><span class="small muted">${CM.esc(CM.t("chat_thinking"))}</span></div></div>`);
+  }
+  chatScroll();
+  renderStarters();
+}
+
+function renderStarters() {
+  const box = $("chatStarters");
+  if (!box) return;
+  const show = !CHAT.messages.length && CHAT.starters.length;
+  box.classList.toggle("hidden", !show);
+  if (!show) { box.innerHTML = ""; return; }
+  box.innerHTML = CHAT.starters
+    .map((q) => `<button type="button" class="starter" data-q="${CM.esc(q)}">${CM.esc(q)}</button>`).join("");
+}
+
+function chatPush(msg) {
+  CHAT.messages.push(msg);
+  if (CHAT.messages.length > 24) CHAT.messages = CHAT.messages.slice(-24);
+  chatSave();
+  chatRender();
+}
+
+async function chatSend(text) {
+  const question = (text || "").trim();
+  if (!question || CHAT.busy) return;
+  CHAT.busy = true;
+  $("chatInput").value = "";
+  $("chatInput").style.height = "auto";
+  chatPush({ role: "user", text: question });
+  const history = CHAT.messages.filter((m) => m.role === "user" || (m.role === "ai" && m.text))
+    .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.text }));
+  try {
+    const out = await aiCall({ action: "chat", messages: history, last_refs: CHAT.lastRefs, lang: CM.lang });
+    const reply = out.reply || {};
+    CHAT.lastRefs = (reply.refs || []).map((r) => r.reference);
+    CHAT.busy = false;
+    chatPush({ role: "ai", text: reply.text || "", refs: reply.refs || [], followups: reply.followups || [] });
+  } catch (err) {
+    const code = String(err.message || err);
+    CHAT.busy = false;
+    chatPush({ role: "ai", text: code === "too_many_questions" ? CM.t("chat_limit") : CM.t("chat_err"), refs: [], followups: [] });
+  } finally {
+    $("chatSend").disabled = false;
+  }
+}
+
+async function chatInit() {
+  chatLoad();
+  chatRender();
+  if (CHAT.loaded) return;
+  try {
+    const out = await aiCall({ action: "starter" });
+    CHAT.loaded = true;
+    CHAT.starters = (out.starters || []).map((x) => (CM.lang === "ar" ? x.ar : x.en)).filter(Boolean);
+    $("chatScope").textContent = CM.lang === "ar" ? (out.scope_ar || "") : (out.scope_en || "");
+    renderStarters();
+  } catch (err) {
+    // No assistant for this project: keep the tab out of the way rather than showing a dead box.
+    const tab = document.querySelector('.tab[data-tab="assistant"]');
+    if (tab) tab.classList.add("hidden");
+    if (state.tab === "assistant") selectTab("queue");
+  }
+}
+
+function chatReset() {
+  CHAT.messages = []; CHAT.lastRefs = []; CHAT.busy = false;
+  chatSave(); chatRender();
+  $("chatInput").focus();
 }
 
 /* ---------------------------------------------------------------- start */
