@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استعادة كلمة المرور — CivicMind المنيا</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f6b5c'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/app.css?v=22">
+<style>
+  .reset-card{max-width:460px;margin:0 auto}
+  .reset-card h1{font-size:1.45rem;margin-bottom:6px}
+  .reset-card .note{margin-top:14px}
+  .pwrow{position:relative}
+  .pwtoggle{position:absolute;inset-inline-start:auto;inset-inline-end:10px;top:50%;transform:translateY(-50%);
+    background:none;border:0;color:#0f6b5c;font:inherit;font-size:.78rem;cursor:pointer;padding:4px 6px}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="./index.html"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span class="brandtext"><b>سيفيك مايند</b><span class="tag">منصة بلاغات المدينة</span></span></a>
+    <span class="chip city">المنيا</span>
+    <span class="spacer"></span>
+    <a class="btn ghost sm" href="./officials.html">دخول المسؤولين</a>
+  </div>
+</header>
+
+<main class="wrap" style="padding:44px 0 64px">
+  <div class="card pad reset-card">
+    <!-- 1. ask for the email -->
+    <div id="askView">
+      <h1>استعادة كلمة المرور</h1>
+      <p class="muted small">اكتب بريدك الإلكتروني، وهيوصلك رابط لإعادة تعيين كلمة المرور.</p>
+      <form id="askForm" style="margin-top:18px">
+        <div class="field">
+          <label for="email">البريد الإلكتروني</label>
+          <input id="email" type="email" autocomplete="username" dir="ltr" required>
+        </div>
+        <button class="btn" id="askBtn" type="submit" style="width:100%;margin-top:8px">ابعت رابط الاستعادة</button>
+      </form>
+      <div class="note small" id="askNote" hidden></div>
+    </div>
+
+    <!-- 2. set the new password (the link from the email lands here) -->
+    <div id="setView" hidden>
+      <h1>كلمة مرور جديدة</h1>
+      <p class="muted small">اختر كلمة مرور جديدة لحسابك. الحد الأدنى ٨ حروف.</p>
+      <form id="setForm" style="margin-top:18px">
+        <div class="field">
+          <label for="pw1">كلمة المرور الجديدة</label>
+          <div class="pwrow"><input id="pw1" type="password" autocomplete="new-password" minlength="8" required dir="ltr">
+            <button class="pwtoggle" type="button" data-for="pw1">إظهار</button></div>
+        </div>
+        <div class="field">
+          <label for="pw2">تأكيد كلمة المرور</label>
+          <div class="pwrow"><input id="pw2" type="password" autocomplete="new-password" minlength="8" required dir="ltr">
+            <button class="pwtoggle" type="button" data-for="pw2">إظهار</button></div>
+        </div>
+        <button class="btn" id="setBtn" type="submit" style="width:100%;margin-top:8px">حفظ كلمة المرور</button>
+      </form>
+      <div class="note small" id="setNote" hidden></div>
+    </div>
+
+    <!-- 3. done -->
+    <div id="doneView" hidden>
+      <h1>تم تغيير كلمة المرور</h1>
+      <p class="muted small">تقدر تدخل دلوقتي بكلمة المرور الجديدة.</p>
+      <a class="btn" href="./officials.html" style="width:100%;margin-top:14px;display:block;text-align:center">الذهاب لصفحة الدخول</a>
+    </div>
+
+    <!-- 4. bad or expired link -->
+    <div id="badView" hidden>
+      <h1>الرابط مش صالح</h1>
+      <p class="muted small">الرابط اللي فتحته منتهي أو مستخدم قبل كده. اطلب رابط جديد من نفس الصفحة.</p>
+      <a class="btn ghost" href="./reset.html" style="width:100%;margin-top:14px;display:block;text-align:center">اطلب رابط جديد</a>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap"><span class="small muted">© 2026 سيفيك مايند — المنيا</span></div>
+</footer>
+
+<script src="./assets/config.js"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+const CFG = window.CIVICMIND;
+const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+const SITE = location.origin + location.pathname.replace(/reset\.html$/, "officials.html");
+const RESET_URL = location.origin + location.pathname;
+
+function view(name) {
+  for (const v of ["askView", "setView", "doneView", "badView"]) $(v).hidden = v !== name;
+}
+function note(el, msg, bad) {
+  const n = $(el);
+  n.hidden = false;
+  n.textContent = msg;
+  n.style.borderColor = bad ? "#a8231b" : "";
+}
+
+/* show/hide password */
+document.querySelectorAll(".pwtoggle").forEach((b) => {
+  b.addEventListener("click", () => {
+    const f = $(b.dataset.for);
+    const show = f.type === "password";
+    f.type = show ? "text" : "password";
+    b.textContent = show ? "إخفاء" : "إظهار";
+  });
+});
+
+/* the recovery link carries its tokens in the hash */
+const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+const hasRecovery = hash.get("type") === "recovery" && hash.get("access_token");
+
+async function start() {
+  if (!hasRecovery) { view("askView"); return; }
+  const { error } = await sb.auth.setSession({
+    access_token: hash.get("access_token"),
+    refresh_token: hash.get("refresh_token") || ""
+  });
+  if (error) { view("badView"); return; }
+  history.replaceState(null, "", RESET_URL);
+  view("setView");
+}
+
+$("askForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("askBtn").disabled = true;
+  const { error } = await sb.auth.resetPasswordForEmail($("email").value.trim(), { redirectTo: RESET_URL });
+  $("askBtn").disabled = false;
+  if (error) { note("askNote", "مش قادرين نبعت الرابط دلوقتي. جرّب تاني بعد شوية.", true); return; }
+  note("askNote", "لو البريد ده مسجّل عندنا، هيوصلك رابط خلال دقيقة. راجع صندوق الوارد والبريد غير المرغوب.");
+});
+
+$("setForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const p1 = $("pw1").value, p2 = $("pw2").value;
+  if (p1.length < 8) { note("setNote", "كلمة المرور لازم تكون ٨ حروف على الأقل.", true); return; }
+  if (p1 !== p2) { note("setNote", "الكلمتين مش متطابقين.", true); return; }
+  $("setBtn").disabled = true;
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  $("setBtn").disabled = false;
+  if (error) { note("setNote", "مش قادرين نحفظ كلمة المرور. جرّب رابط جديد.", true); return; }
+  await sb.auth.signOut();
+  view("doneView");
+});
+
+start();
+</script>
+</body>
+</html>
