@@ -15,19 +15,24 @@
 
   let last = null;
   const DEPTS = {};
-  let deptsReady = null;
 
-  async function loadDepts() {
-    if (deptsReady) return deptsReady;
-    try {
-      const rows = await CM.table("departments", "select=slug,name_ar,name_en");
-      rows.forEach((d) => { DEPTS[d.slug] = d; });
-    } catch { /* the card falls back to the slug */ }
-  }
+  // The department list is fixed in the database schema; keeping it here means the
+  // card never waits on a second request.
+  const DEPT_NAMES = {
+    roads: ["إدارة الطرق والكباري", "Roads and Bridges"],
+    water: ["شركة المياه والصرف الصحي", "Water and Sanitation"],
+    cleaning: ["إدارة النظافة العامة", "Public Cleaning"],
+    lighting: ["إدارة الإنارة العامة", "Street Lighting"],
+    parks: ["إدارة الحدائق والتشجير", "Parks and Greenery"],
+    traffic: ["إدارة المرور", "Traffic"],
+    safety: ["الحماية المدنية", "Civil Protection"],
+    service: ["مكتب خدمة المواطن", "Citizen Service Office"]
+  };
 
   function deptName(slug) {
-    const d = DEPTS[slug];
-    return d ? CM.deptLabel(slug, d.name_ar, d.name_en) : (slug || "—");
+    const d = DEPT_NAMES[slug];
+    if (!d) return slug || "—";
+    return CM.lang === "ar" ? d[0] : d[1];
   }
 
   function card(d) {
@@ -70,7 +75,6 @@
 
   async function lookup(e) {
     if (e) e.preventDefault();
-    if (deptsReady) await deptsReady;
     const ref = $("ref").value.trim();
     const verify = $("verify").value.trim();
     if (!ref) return;
@@ -96,7 +100,6 @@
   }
 
   $("trackForm").addEventListener("submit", lookup);
-  deptsReady = loadDepts();
   document.addEventListener("cm:lang", () => { if (last && !last.locked) $("trackOut").innerHTML = card(last); });
 
   const ref = new URLSearchParams(location.search).get("ref");
