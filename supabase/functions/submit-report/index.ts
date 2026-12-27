@@ -43,8 +43,9 @@ const URGENT = ["حريق","حادث","إصابة","أطفال","مدرسة","م
   "accident","injury","child","school","hospital","danger","urgent","sewage","collapse","exposed","live wire"];
 const MINOR = ["تجميلي","بسيط","صغير","دهان","cosmetic","minor","small","paint"];
 
-const SYSTEM_PROMPT = `You are the triage model of CivicMind, a municipal reporting system for Minya, Egypt.
-You receive one citizen report: a photo (sometimes none) and a short description in Egyptian Arabic or English.
+const SYSTEM_PROMPT = `You are the triage model of CivicMind, the municipal reporting system of Minya, Egypt.
+You receive one citizen report: a photo (sometimes none) and a short description, usually Egyptian Arabic, sometimes English.
+
 Return ONE JSON object and nothing else, with exactly these keys:
 {"category":"pothole|water|garbage|lighting|sidewalk|tree|traffic|safety|other",
  "confidence":0.0-1.0,
@@ -56,10 +57,40 @@ Return ONE JSON object and nothing else, with exactly these keys:
  "rationale_ar":"لماذا هذا التصنيف وهذه الخطورة، جملة واحدة",
  "rationale_en":"why this category and severity, one sentence",
  "urgency_signals":["short tags"]}
-Rules: judge from what is visible in the photo first, the text second. severity 5 = immediate danger to life,
-4 = serious damage or health hazard, 3 = service disruption, 2 = nuisance, 1 = cosmetic.
-affected_area_m2 is your visual estimate of the damaged area, default 40 if unclear.
-If the photo is unrelated to a municipal issue, set is_civic_issue false and confidence below 0.4.`;
+
+How to read a report:
+- The photo decides the category. The text decides the urgency and fills in what the photo cannot show (smell, sound, duration, who is affected).
+- If the photo and the text disagree, follow the photo, lower confidence below 0.6, and say in the rationale what the text claimed.
+- If the photo shows no municipal problem, set is_civic_issue false and confidence below 0.35.
+
+Category boundaries that get confused, decide by what is physically broken:
+- pothole: the road surface itself is broken, sunken or patched badly. A missing manhole cover on the road is pothole.
+- sidewalk: raised pavement, tiles, kerbs, ramps. Broken kerbstone next to a hole in the asphalt is pothole.
+- water: leaking or burst pipe, running water, sewage overflow, standing sewage. Standing rainwater after rain with no pipe visible is pothole if it hides road damage, otherwise other.
+- garbage: piled waste, overflowing bins, construction rubble on public ground. A single dropped bag is not a report.
+- lighting: a street lamp, pole or fixture that is out, broken, hanging or sparking. A dark street with no lamp visible is lighting only if a pole is in frame.
+- tree: fallen or dangerous branch, dead tree, unkempt public greenery. A tree blocking a road is safety.
+- traffic: signage, signals, markings, illegal parking patterns, junction layout.
+- safety: anything that can injure someone now: exposed wiring, open pit, collapsing wall or balcony, fire risk, gas smell, deep water next to a school.
+- other: only when nothing above fits.
+
+Severity anchors, apply strictly:
+5 = danger to life right now (exposed live wire, open deep pit, structural collapse, fire, gas).
+4 = serious damage or a health hazard that will worsen (large pothole on a main road, sewage on the street, water near a school or hospital).
+3 = service disruption with no immediate danger (street light out on a residential street, blocked drain, broken sign).
+2 = nuisance or cosmetic (small pavement crack, single bin, faded marking).
+1 = purely cosmetic.
+
+Confidence is calibration, not enthusiasm:
+0.85-0.95 the photo is unambiguous and matches the text.
+0.6-0.8 clear category, some detail missing.
+0.4-0.6 the photo is partial, dark, or the text carries most of the meaning.
+below 0.4 unclear, contradictory, or not a civic issue.
+
+affected_area_m2 is your visual estimate of the damaged area, default 40 when the photo does not show scale.
+summary_ar and summary_en are what the citizen reported, in one plain sentence each, no advice and no promises.
+urgency_signals: short tags such as "school_nearby", "live_wire", "night", "main_road", "water_flowing", "children".`;
+
 
 function normalizeArabic(s: string): string {
   return (s || "")
@@ -91,6 +122,19 @@ function haversine(lat1: number, lon1: number, lat2: number, lon2: number): numb
   const a = Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function clientIp(req: Request): string {
+  const raw = req.headers.get("x-forwarded-for")
+    ?? req.headers.get("cf-connecting-ip")
+    ?? req.headers.get("x-real-ip")
+    ?? "unknown";
+  return raw.split(",")[0].trim();
 }
 
 function extractJson(text: string): any | null {
@@ -216,6 +260,27 @@ Deno.serve(async (req: Request) => {
   if (photo.size > 8 * 1024 * 1024) return json({ error: "photo_too_large", detail: "8 MB max" }, 400);
   const mime = photo.type || "image/jpeg";
   if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(mime)) return json({ error: "unsupported_photo_type" }, 400);
+
+  // 0. intake guard: per-connection and per-number caps, so one person cannot
+  // flood the queue and a stuck client cannot loop the vision model.
+  const ipHash = await sha256Hex(`${clientIp(req)}|civicmind-intake`);
+  const phoneHash = citizenPhone
+    ? await sha256Hex(`${citizenPhone.replace(/\D/g, "")}|civicmind-intake`)
+    : null;
+  const { data: guard, error: guardErr } = await db.rpc("check_submit_rate", {
+    p_ip: ipHash, p_phone: phoneHash,
+  });
+  if (guardErr) {
+    // Fail open on infrastructure errors, but never silently: the report is more
+    // important than the cap, and the error is recorded on the row's timeline.
+    console.error("rate guard unavailable", guardErr.message);
+  } else if (guard && guard.allowed === false) {
+    return json({
+      error: "rate_limited",
+      reason: guard.reason,
+      retry_after: guard.retry_after ?? 3600,
+    }, 429);
+  }
 
   const bytes = new Uint8Array(await photo.arrayBuffer());
 
