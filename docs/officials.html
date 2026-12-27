@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=10">
+<link rel="stylesheet" href="./assets/app.css?v=11">
 </head>
 <body>
 <header class="site">
@@ -99,7 +99,7 @@
       <button class="tab" role="tab" aria-selected="true" data-tab="queue" data-i18n="tab_queue">الطابور</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="map" data-i18n="tab_map">الخريطة</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="insights" data-i18n="tab_insights">التحليلات</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="ask" data-i18n="tab_ask">اسأل البيانات</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="assistant" data-i18n="tab_assistant">المساعد</button>
     </div>
 
     <!-- queue -->
@@ -153,18 +153,30 @@
       </div>
     </section>
 
-    <!-- ask -->
-    <section id="panel-ask" class="panel hidden">
-      <div class="card pad">
-        <h3 style="margin-bottom:4px" data-i18n="ask_title">اسأل بيانات المدينة</h3>
-        <p class="small muted" data-i18n="ask_lead">سؤال بالعربي أو الإنجليزي، والرد من أرقام البلاغات نفسها.</p>
-        <form id="askForm" class="ask-box" style="margin-top:12px">
-          <textarea id="askInput" data-i18n-ph="ask_ph" placeholder="مثال: إيه أكتر ٣ مناطق فيها بلاغات متكررة الشهر ده؟"></textarea>
-          <button class="btn" id="askBtn" type="submit" data-i18n="ask_btn">اسأل</button>
+    <!-- assistant -->
+    <section id="panel-assistant" class="panel hidden">
+      <div class="chat">
+        <div class="chat-head">
+          <div class="chat-id">
+            <span class="chat-mark" aria-hidden="true">◈</span>
+            <div>
+              <b data-i18n="chat_title">مساعد البلاغات</b>
+              <span class="tiny muted" id="chatScope"></span>
+            </div>
+          </div>
+          <div class="row tight">
+            <span class="chat-live"><i></i><span data-i18n="chat_live">متصل ببيانات البلاغات</span></span>
+            <button class="btn ghost sm" id="chatNew" type="button" data-i18n="chat_new">محادثة جديدة</button>
+          </div>
+        </div>
+        <div class="chat-body" id="chatBody" aria-live="polite"></div>
+        <div class="chat-starters" id="chatStarters"></div>
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <textarea id="chatInput" rows="1" data-i18n-ph="chat_ph" placeholder="اسأل عن البلاغات أو الأولويات أو اللي يتعمل النهاردة…"></textarea>
+          <button class="btn chat-send" id="chatSend" type="submit"><span data-i18n="chat_send">إرسال</span></button>
         </form>
-        <div class="sugg" id="sugg"></div>
+        <p class="chat-note tiny muted" data-i18n="chat_note">الردود من بيانات البلاغات المسجّلة في نطاق إدارتك.</p>
       </div>
-      <div id="askOut" style="margin-top:16px"></div>
     </section>
   </div>
 </main>
@@ -183,9 +195,9 @@
   </div></div>
 </footer>
 
-<script src="./assets/config.js?v=10"></script>
-<script src="./assets/leaflet.js?v=10"></script>
-<script src="./assets/common.js?v=10"></script>
-<script type="module" src="./assets/officials.js?v=10"></script>
+<script src="./assets/config.js?v=11"></script>
+<script src="./assets/leaflet.js?v=11"></script>
+<script src="./assets/common.js?v=11"></script>
+<script type="module" src="./assets/officials.js?v=11"></script>
 </body>
 </html>
