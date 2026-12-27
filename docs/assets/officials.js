@@ -95,31 +95,35 @@ function wire() {
   $("scrim").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); chatSend($("chatInput").value); });
-  $("chatInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatSend($("chatInput").value); }
-  });
-  $("chatInput").addEventListener("input", () => {
-    const el = $("chatInput");
-    el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 160) + "px";
-  });
-  $("chatNew").addEventListener("click", chatReset);
-  $("chatBody").addEventListener("click", (e) => {
-    const ref = e.target.closest("[data-ref]");
-    if (ref && ref.dataset.ref) {
-      const row = state.rows.find((r) => r.reference === ref.dataset.ref);
-      if (row) openDrawer(row);
-      return;
-    }
-    const q = e.target.closest("[data-q]");
-    if (q && q.dataset.q) chatSend(q.dataset.q);
-  });
-  $("chatStarters").addEventListener("click", (e) => {
-    const q = e.target.closest("[data-q]");
-    if (q && q.dataset.q) chatSend(q.dataset.q);
-  });
-  chatInit();
+  // The assistant panel is optional: bind only what this page actually renders.
+  const chatForm = $("chatForm");
+  if (chatForm) {
+    chatForm.addEventListener("submit", (e) => { e.preventDefault(); chatSend($("chatInput").value); });
+    $("chatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatSend($("chatInput").value); }
+    });
+    $("chatInput").addEventListener("input", () => {
+      const el = $("chatInput");
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    });
+    $("chatNew").addEventListener("click", chatReset);
+    $("chatBody").addEventListener("click", (e) => {
+      const ref = e.target.closest("[data-ref]");
+      if (ref && ref.dataset.ref) {
+        const row = state.rows.find((r) => r.reference === ref.dataset.ref);
+        if (row) openDrawer(row);
+        return;
+      }
+      const q = e.target.closest("[data-q]");
+      if (q && q.dataset.q) chatSend(q.dataset.q);
+    });
+    $("chatStarters").addEventListener("click", (e) => {
+      const q = e.target.closest("[data-q]");
+      if (q && q.dataset.q) chatSend(q.dataset.q);
+    });
+    chatInit();
+  }
 
   document.addEventListener("cm:lang", () => {
     const chip = $("scopeChip");
@@ -556,8 +560,10 @@ function renderInsights() {
 }
 
 /* ---------------------------------------------------------------- AI */
-async function aiCall(payload) {
-  const res = await fetch(CFG.AI_URL, {
+const CHAT_URL = CFG.SUPABASE_URL + "/functions/v1/civicmind-chat";
+
+async function aiCall(payload, url) {
+  const res = await fetch(url || CFG.AI_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + state.token },
     body: JSON.stringify(payload)
@@ -721,7 +727,7 @@ async function chatSend(text) {
   const history = CHAT.messages.filter((m) => m.role === "user" || (m.role === "ai" && m.text))
     .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.text }));
   try {
-    const out = await aiCall({ action: "chat", messages: history, last_refs: CHAT.lastRefs, lang: CM.lang });
+    const out = await aiCall({ action: "chat", messages: history, last_refs: CHAT.lastRefs, lang: CM.lang }, CHAT_URL);
     const reply = out.reply || {};
     CHAT.lastRefs = (reply.refs || []).map((r) => r.reference);
     CHAT.busy = false;
@@ -740,7 +746,7 @@ async function chatInit() {
   chatRender();
   if (CHAT.loaded) return;
   try {
-    const out = await aiCall({ action: "starter" });
+    const out = await aiCall({ action: "starter" }, CHAT_URL);
     CHAT.loaded = true;
     CHAT.starters = (out.starters || []).map((x) => (CM.lang === "ar" ? x.ar : x.en)).filter(Boolean);
     $("chatScope").textContent = CM.lang === "ar" ? (out.scope_ar || "") : (out.scope_en || "");
