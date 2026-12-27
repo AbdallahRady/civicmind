@@ -61,11 +61,13 @@
   }
 
   const drop = $("photoDrop");
-  drop.addEventListener("click", () => $("photo").click());
-  drop.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("photo").click(); }
-  });
-  $("photo").addEventListener("change", (e) => {
+  const cameraInput = $("photoCamera");
+  const fileInput = $("photoFiles");
+  // Two doors to the same photo: the camera on a phone, the file picker anywhere.
+  $("photoCameraBtn").addEventListener("click", () => cameraInput.click());
+  $("photoFileBtn").addEventListener("click", () => fileInput.click());
+  drop.addEventListener("click", () => fileInput.click());
+  const takePhoto = (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     photoFile = f;
@@ -74,7 +76,11 @@
     img.classList.remove("hidden");
     $("photoPrompt").classList.add("hidden");
     drop.classList.add("has");
-  });
+    $("photoCameraBtn").querySelector("span:last-child").textContent = CM.t("f_change");
+    $("photoFileBtn").querySelector("span:last-child").textContent = CM.t("f_change");
+  };
+  cameraInput.addEventListener("change", takePhoto);
+  fileInput.addEventListener("change", takePhoto);
 
   $("description").addEventListener("input", (e) => {
     $("descCount").textContent = `${e.target.value.length} / 600`;
