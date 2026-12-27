@@ -42,8 +42,10 @@ $("logoutBtn").addEventListener("click", async () => {
   show("login");
 });
 
-sb.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") show("login");
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") { show("login"); return; }
+  // A successful sign-in must land on the dashboard without a manual reload.
+  if (event === "SIGNED_IN" && session && !state.booted) boot(session);
 });
 
 async function boot(session) {
@@ -593,6 +595,9 @@ async function loadBriefing(refresh) {
 
 function renderBriefing(out) {
   const lang = CM.lang === "ar" ? "ar" : "en";
+  if (!out.body || !out.body[lang]) {
+    if (!state.briefRetry) { state.briefRetry = true; loadBriefing(true); return; }
+  }
   const b = (out.body && (out.body[lang] || out.body.ar)) || {};
   const snap = out.snapshot || {};
   const ov = (snap.overview_7d && snap.overview_7d.rows && snap.overview_7d.rows[0]) || {};
@@ -610,14 +615,14 @@ function renderBriefing(out) {
     (out.created_at ? CM.date(out.created_at) : "");
 
   $("briefBody").innerHTML = `
-    <h4>${CM.esc(b.headline || "")}</h4>
-    <p class="small" style="margin:0">${CM.esc(b.summary || "")}</p>
-    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li>${CM.esc(a)}</li>`).join("")}</ul>` : ""}
+    <h4 dir="auto">${CM.esc(b.headline || "")}</h4>
+    <p class="small" style="margin:0" dir="auto">${CM.esc(b.summary || "")}</p>
+    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li dir="auto">${CM.esc(a)}</li>`).join("")}</ul>` : ""}
     ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
 }
 
 /* ---------------------------------------------------------------- assistant */
-const CHAT = { messages: [], lastRefs: [], busy: false, starters: [], loaded: false };
+const CHAT = { messages: [], lastRefs: [], busy: false, starters: [], all: [], scope: null, loaded: false };
 
 function chatKey() { return "cm_chat_" + ((state.me && (state.me.email || state.me.role)) || "anon"); }
 function chatLoad() {
@@ -661,7 +666,7 @@ function chatRefHtml(r) {
 
 function chatBubble(m) {
   if (m.role === "user") {
-    return `<div class="msg me"><div class="bubble">${chatText(m.text)}</div></div>`;
+    return `<div class="msg me"><div class="bubble" dir="auto">${chatText(m.text)}</div></div>`;
   }
   const refs = (m.refs || []).length
     ? `<div class="chat-refs"><span class="lbl">${CM.t("chat_refs")}</span><div class="ref-grid">${m.refs.map(chatRefHtml).join("")}</div></div>`
@@ -670,7 +675,7 @@ function chatBubble(m) {
     ? `<div class="chat-follow"><span class="lbl">${CM.t("chat_follow")}</span><div class="fu-row">${m.followups
         .map((f) => `<button type="button" class="follow" data-q="${CM.esc(f)}">${CM.esc(f)}</button>`).join("")}</div></div>`
     : "";
-  return `<div class="msg ai"><span class="ava" aria-hidden="true">◈</span><div class="bubble">${chatText(m.text)}${refs}${follow}</div></div>`;
+  return `<div class="msg ai"><span class="ava" aria-hidden="true">◈</span><div class="bubble" dir="auto">${chatText(m.text)}${refs}${follow}</div></div>`;
 }
 
 function chatScroll() {
@@ -683,7 +688,7 @@ function chatRender() {
   if (!body) return;
   if (!CHAT.messages.length) {
     body.innerHTML = `<div class="chat-welcome"><span class="ava big" aria-hidden="true">◈</span>
-      <p>${CM.esc(CM.t("chat_welcome"))}</p></div>`;
+      <p dir="auto">${CM.esc(CM.t("chat_welcome"))}</p></div>`;
   } else {
     body.innerHTML = CHAT.messages.map(chatBubble).join("");
   }
@@ -736,6 +741,13 @@ async function chatSend(text) {
   }
 }
 
+function chatLocalise() {
+  const lang = CM.lang === "ar" ? "ar" : "en";
+  CHAT.starters = (CHAT.all || []).map((x) => x[lang]).filter(Boolean);
+  if (CHAT.scope && $("chatScope")) $("chatScope").textContent = CHAT.scope[lang] || "";
+  renderStarters();
+}
+
 async function chatInit() {
   chatLoad();
   chatRender();
@@ -743,9 +755,10 @@ async function chatInit() {
   try {
     const out = await aiCall({ action: "starter" }, CHAT_URL);
     CHAT.loaded = true;
-    CHAT.starters = (out.starters || []).map((x) => (CM.lang === "ar" ? x.ar : x.en)).filter(Boolean);
-    $("chatScope").textContent = CM.lang === "ar" ? (out.scope_ar || "") : (out.scope_en || "");
-    renderStarters();
+    CHAT.all = out.starters || [];
+    CHAT.scope = { ar: out.scope_ar || "", en: out.scope_en || "" };
+    chatLocalise();
+    document.addEventListener("cm:lang", chatLocalise);
   } catch (err) {
     // No assistant for this project: keep the tab out of the way rather than showing a dead box.
     const tab = document.querySelector('.tab[data-tab="assistant"]');
