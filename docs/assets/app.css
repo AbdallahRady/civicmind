@@ -270,3 +270,32 @@ footer.site .legal{display:flex;gap:16px;flex-wrap:wrap;margin-top:26px;padding-
   .card,.report-card{box-shadow:none;border-color:#ccc;break-inside:avoid}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- leaflet (the vendored bundle ships without its stylesheet) ---------- */
+.leaflet-container{overflow:hidden;position:relative;-webkit-tap-highlight-color:transparent;background:#eee}
+.leaflet-container.leaflet-touch-zoom{touch-action:pan-x pan-y}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile-container,
+.leaflet-pane>svg,.leaflet-pane>canvas{position:absolute;left:0;top:0}
+.leaflet-container img{max-width:none!important}
+.leaflet-tile{filter:inherit;visibility:hidden}
+.leaflet-tile-loaded{visibility:inherit}
+.leaflet-zoom-animated{transform-origin:0 0}
+.leaflet-pane{z-index:400}
+.leaflet-tile-pane{z-index:200}
+.leaflet-overlay-pane{z-index:400}
+.leaflet-shadow-pane{z-index:500}
+.leaflet-marker-pane{z-index:600}
+.leaflet-tooltip-pane{z-index:650}
+.leaflet-popup-pane{z-index:700}
+.leaflet-map-pane canvas{z-index:100}
+.leaflet-map-pane svg{z-index:200}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}
+.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}
+.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}
+.leaflet-popup-content-wrapper{padding:1px;text-align:start;border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 3px 14px rgba(0,0,0,.18)}
+.leaflet-popup-content{margin:13px 20px;line-height:1.45;font-size:.85rem}
+.leaflet-popup-tip{width:16px;height:16px;margin:-8px auto 0;transform:rotate(45deg);background:#fff}
+.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;inset-inline-end:0;padding:4px;width:24px;height:24px;
+  font:16px/24px sans-serif;color:#777;text-decoration:none;background:transparent;border:0}
+.leaflet-container .leaflet-control-attribution{position:relative;background:rgba(255,255,255,.8);font-size:11px;padding:2px 6px}
