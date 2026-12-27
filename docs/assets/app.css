@@ -436,3 +436,20 @@ footer.site .legal{display:flex;gap:16px;flex-wrap:wrap;margin-top:26px;padding-
   .rc-desc{-webkit-line-clamp:3}
   .rc-sla{flex-wrap:wrap}
 }
+
+/* ---------- report form: photo doors and a submit you cannot miss ---------- */
+.photo-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.photo-actions .btn{flex:1 1 200px}
+.photo-drop{display:grid;place-items:center;min-height:150px;border:1.5px dashed var(--brand-line);
+  border-radius:14px;background:linear-gradient(180deg,#fbfdfc,#fff);cursor:pointer;padding:18px;text-align:center}
+.photo-drop:hover{border-color:var(--brand);background:var(--brand-soft)}
+.photo-drop .photo-ic{width:44px;height:44px;border-radius:14px;background:#fff;border:1px solid var(--brand-line);
+  color:var(--brand);display:grid;place-items:center;font-size:1.2rem;margin:0 auto 8px}
+.photo-drop.has{border-style:solid;padding:0;background:#fff}
+.photo-drop img{width:100%;max-height:280px;object-fit:cover;border-radius:12px}
+.submit-block{margin-top:16px;padding:14px;border:1px solid var(--brand-line);border-radius:14px;background:var(--brand-soft)}
+.submit-hint{font-size:.84rem;color:var(--brand-dark);margin-bottom:10px;text-align:center;font-weight:600}
+.submit-cta{width:100%;font-size:1.05rem;padding:15px 22px;box-shadow:0 6px 18px rgba(15,107,92,.22)}
+@media(max-width:640px){
+  .submit-block{position:sticky;bottom:10px;z-index:5;box-shadow:0 -6px 24px rgba(11,26,24,.08)}
+}
