@@ -3,34 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لوحة المسؤولين — CivicMind</title>
+<title>لوحة المسؤولين — CivicMind المنيا</title>
+<meta name="description" content="لوحة مسؤولي مدينة المنيا: البلاغات مصنّفة ومرتبة بأولوية محسوبة، مع محلل بيانات بالذكاء الاصطناعي.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f6b5c'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=8">
+<link rel="stylesheet" href="./assets/app.css?v=9">
 </head>
 <body>
 <header class="site">
   <div class="wrap bar">
     <a class="brand" href="./index.html"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span class="brandtext"><b data-i18n="brand">سيفيك مايند</b><span class="tag" data-i18n="tagline">منصة بلاغات المدينة</span></span></a>
     <span class="chip city" data-i18n="city">المنيا</span>
+    <span class="chip hidden" id="scopeChip"></span>
     <span class="spacer"></span>
+    <span class="small muted hidden" id="who"></span>
     <div class="lang-toggle">
       <button data-lang="ar" aria-pressed="true">عربي</button>
       <button data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a class="btn ghost sm" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
-    <span id="who" class="small muted"></span>
     <button id="logoutBtn" class="btn ghost sm hidden" data-i18n="logout">خروج</button>
   </div>
 </header>
 
-<main class="wrap" style="padding:26px 20px 60px">
-  <section id="loginView" class="hidden">
-    <div style="max-width:420px;margin:40px auto">
-      <h1 data-i18n="login_title">دخول المسؤولين</h1>
-      <p class="muted" data-i18n="login_lead">الدخول بحساب الإدارة فقط.</p>
-      <form id="loginForm" class="card pad" style="margin-top:16px">
+<main class="wrap">
+  <!-- sign in -->
+  <div id="loginView" class="wrap-narrow" style="padding:48px 0">
+    <div class="card pad" style="max-width:440px;margin:0 auto">
+      <h1 style="font-size:1.5rem" data-i18n="login_title">دخول المسؤولين</h1>
+      <p class="muted small" data-i18n="login_lead">الدخول بحساب الإدارة فقط.</p>
+      <form id="loginForm" style="margin-top:18px">
         <div class="field">
           <label for="email" data-i18n="login_email">البريد الإلكتروني</label>
           <input id="email" type="email" autocomplete="username" required>
@@ -39,69 +44,147 @@
           <label for="password" data-i18n="login_pass">كلمة المرور</label>
           <input id="password" type="password" autocomplete="current-password" required>
         </div>
-        <button class="btn" type="submit" id="loginBtn" style="width:100%" data-i18n="login_btn">دخول</button>
+        <button class="btn" id="loginBtn" type="submit" style="width:100%" data-i18n="login_btn">دخول</button>
       </form>
     </div>
-  </section>
+  </div>
 
-  <section id="dashView" class="hidden">
-    <h1 data-i18n="dash_title">لوحة المسؤولين</h1>
-    <p class="muted" data-i18n="dash_lead">كل البلاغات، مصنّفة ومرتبة بأولوية محسوبة.</p>
-
-    <div class="grid g4" style="margin:18px 0">
-      <div class="card stat"><div class="k" data-i18n="k_total">إجمالي البلاغات</div><div class="v" id="sTotal">—</div></div>
-      <div class="card stat"><div class="k" data-i18n="k_assigned">موجّهة</div><div class="v" id="sAssigned">—</div></div>
-      <div class="card stat"><div class="k" data-i18n="k_resolved">تم حلها</div><div class="v" id="sResolved">—</div></div>
-      <div class="card stat"><div class="k" data-i18n="k_avg">متوسط الأولوية</div><div class="v" id="sAvg">—</div></div>
+  <!-- account without a department -->
+  <div id="noDeptView" class="hidden" style="padding:48px 0">
+    <div class="card pad" style="max-width:560px;margin:0 auto">
+      <h2 data-i18n="no_dept_title">الحساب ده مش مربوط بإدارة</h2>
+      <p class="muted" data-i18n="no_dept_body">—</p>
     </div>
+  </div>
 
-    <div class="card pad" style="margin-bottom:16px">
-      <div class="grid g4">
-        <div><label data-i18n="filter_status">الحالة</label>
-          <select id="fStatus"><option value="" data-i18n="all">الكل</option>
-            <option value="assigned" data-i18n="st_assigned">موجّه</option>
-            <option value="in_progress" data-i18n="st_in_progress">جاري التنفيذ</option>
-            <option value="resolved" data-i18n="st_resolved">تم الحل</option>
-            <option value="rejected" data-i18n="st_rejected">مرفوض</option>
-          </select></div>
-        <div><label data-i18n="filter_cat">النوع</label><select id="fCat"><option value="" data-i18n="all">الكل</option></select></div>
-        <div><label data-i18n="filter_band">الأولوية</label>
-          <select id="fBand"><option value="" data-i18n="all">الكل</option>
-            <option value="critical" data-i18n="band_critical">حرجة</option>
-            <option value="high" data-i18n="band_high">عالية</option>
-            <option value="medium" data-i18n="band_medium">متوسطة</option>
-            <option value="low" data-i18n="band_low">منخفضة</option>
-          </select></div>
-        <div style="display:flex;align-items:flex-end">
-          <button class="btn ghost sm" id="refreshBtn" style="width:100%">↻</button>
+  <!-- dashboard -->
+  <div id="dashView" class="hidden">
+    <div class="app-head">
+      <div class="app-title">
+        <div>
+          <h1 style="font-size:1.7rem;margin-bottom:2px" data-i18n="dash_title">لوحة المسؤولين</h1>
+          <p class="muted small" style="margin:0" data-i18n="dash_lead">كل البلاغات، مصنّفة ومرتبة بأولوية محسوبة.</p>
         </div>
+        <div class="row">
+          <span class="small muted" id="lastLoad"></span>
+          <button class="btn ghost sm" id="refreshBtn" type="button">↻ <span data-i18n="refresh">تحديث</span></button>
+        </div>
+      </div>
+
+      <div class="grid g5" style="margin-top:16px" id="kpis">
+        <div class="kpi"><span class="k" data-i18n="k_open">مفتوحة</span><span class="v" id="kOpen">—</span><span class="d" id="kOpenD"></span></div>
+        <div class="kpi warn"><span class="k" data-i18n="k_critical">حرجة/عالية مفتوحة</span><span class="v" id="kCrit">—</span><span class="d" id="kCritD"></span></div>
+        <div class="kpi"><span class="k" data-i18n="k_overdue">متأخرة عن مدتها</span><span class="v" id="kOver">—</span><span class="d" id="kOverD"></span></div>
+        <div class="kpi"><span class="k" data-i18n="k_resolved">تم حلها</span><span class="v" id="kRes">—</span><span class="d" id="kResD"></span></div>
+        <div class="kpi"><span class="k" data-i18n="k_avg">متوسط الأولوية</span><span class="v" id="kAvg">—</span><span class="d" id="kAvgD"></span></div>
       </div>
     </div>
 
-    <div id="list" class="grid" style="gap:12px"><div class="muted" data-i18n="loading">بيحمّل...</div></div>
-  </section>
+    <div class="ai-card" style="margin-top:16px">
+      <div class="ah">
+        <b><span aria-hidden="true">◈</span> <span data-i18n="ai_briefing">موجز المدينة بالذكاء الاصطناعي</span></b>
+        <div class="row tight">
+          <span class="small muted" id="briefStamp"></span>
+          <button class="btn ghost sm" id="briefRefresh" type="button" data-i18n="ai_refresh">تحديث الموجز</button>
+        </div>
+      </div>
+      <div class="ai-body" id="briefBody">
+        <div class="skeleton" style="width:70%"></div>
+        <div class="skeleton" style="width:95%;margin-top:10px"></div>
+        <div class="skeleton" style="width:85%;margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="queue" data-i18n="tab_queue">الطابور</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="map" data-i18n="tab_map">الخريطة</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="insights" data-i18n="tab_insights">التحليلات</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="ask" data-i18n="tab_ask">اسأل البيانات</button>
+    </div>
+
+    <!-- queue -->
+    <section id="panel-queue" class="panel">
+      <div class="filters" style="margin-bottom:14px">
+        <select id="fStatus"><option value="" data-i18n="filter_status">الحالة</option></select>
+        <select id="fCat"><option value="" data-i18n="filter_cat">النوع</option></select>
+        <select id="fBand"><option value="" data-i18n="filter_band">الأولوية</option></select>
+        <input id="fSearch" type="search" data-i18n-ph="search_ph" placeholder="ابحث في الوصف أو رقم البلاغ">
+        <span class="spacer"></span>
+        <span class="small muted" id="qCount"></span>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+
+    <!-- map -->
+    <section id="panel-map" class="panel hidden">
+      <div class="card" style="padding:10px"><div id="map"></div></div>
+      <div class="legend" style="margin-top:12px">
+        <span><i style="background:#a8231b"></i><span data-i18n="band_critical">حرجة</span></span>
+        <span><i style="background:#b45309"></i><span data-i18n="band_high">عالية</span></span>
+        <span><i style="background:#8a6a06"></i><span data-i18n="band_medium">متوسطة</span></span>
+        <span><i style="background:#15803d"></i><span data-i18n="band_low">منخفضة</span></span>
+      </div>
+    </section>
+
+    <!-- insights -->
+    <section id="panel-insights" class="panel hidden">
+      <div class="grid g2">
+        <div class="card pad"><h3 data-i18n="ins_cat">البلاغات حسب النوع</h3><div id="cCats" style="margin-top:12px"></div></div>
+        <div class="card pad">
+          <h3 data-i18n="ins_status">توزيع الحالات</h3>
+          <div class="row" style="margin-top:12px;align-items:center;gap:20px">
+            <div id="cStatus"></div><div id="cStatusLegend" class="stack small"></div>
+          </div>
+        </div>
+        <div class="card pad"><h3 data-i18n="ins_trend">البلاغات آخر ١٤ يوم</h3><div id="cTrend" style="margin-top:12px"></div></div>
+        <div class="card pad"><h3 data-i18n="ins_resolve">زمن الحل حسب النوع (ساعة)</h3><div id="cResolve" style="margin-top:12px"></div></div>
+        <div class="card pad" style="grid-column:1/-1"><h3 data-i18n="ins_dept">الأداء حسب الإدارة</h3>
+          <div class="table-wrap" style="margin-top:12px;border:0">
+            <table><thead><tr>
+              <th data-i18n="th_dept">الإدارة</th><th data-i18n="th_sla">مدة الاستجابة</th>
+              <th data-i18n="th_total">إجمالي</th><th data-i18n="th_open">بلاغات مفتوحة</th>
+              <th data-i18n="th_overdue">متأخرة</th><th data-i18n="th_avg_hours">متوسط الحل</th>
+            </tr></thead><tbody id="tDepts"></tbody></table>
+          </div>
+        </div>
+        <div class="card pad" style="grid-column:1/-1"><h3 data-i18n="ins_hotspots">أماكن التكرار</h3>
+          <div id="cHot" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ask -->
+    <section id="panel-ask" class="panel hidden">
+      <div class="card pad">
+        <h3 style="margin-bottom:4px" data-i18n="ask_title">اسأل بيانات المدينة</h3>
+        <p class="small muted" data-i18n="ask_lead">سؤال بالعربي أو الإنجليزي، والرد من أرقام البلاغات نفسها.</p>
+        <form id="askForm" class="ask-box" style="margin-top:12px">
+          <textarea id="askInput" data-i18n-ph="ask_ph" placeholder="مثال: إيه أكتر ٣ مناطق فيها بلاغات متكررة الشهر ده؟"></textarea>
+          <button class="btn" id="askBtn" type="submit" data-i18n="ask_btn">اسأل</button>
+        </form>
+        <div class="sugg" id="sugg"></div>
+      </div>
+      <div id="askOut" style="margin-top:16px"></div>
+    </section>
+  </div>
 </main>
 
-<script src="./assets/config.js?v=7"></script>
-<script src="./assets/common.js?v=8"></script>
-<script type="module" src="./assets/officials.js?v=9"></script>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="dh"><b id="drawerTitle">—</b>
+    <button class="btn quiet sm" id="drawerClose" type="button" data-i18n="close">إغلاق</button></div>
+  <div class="db" id="drawerBody"></div>
+</aside>
+
 <footer class="site">
-  <div class="wrap foot">
-    <div>
-      <div class="brand small-brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span data-i18n="brand">سيفيك مايند</span></div>
-      <p class="small muted" data-i18n="foot_desc">منصة بلاغات مدينة المنيا. البلاغات تُصنّف وتُرتّب بالأولوية وتُوجّه للإدارة المختصة تلقائيًا.</p>
-    </div>
-    <div>
-      <p class="small"><b data-i18n="foot_privacy_t">الخصوصية</b></p>
-      <p class="small muted" data-i18n="foot_privacy">بيانات البلاغ (الصورة والموقع والوصف) تُستخدم لمعالجة البلاغ وتوجيهه للإدارة المختصة فقط، ولا تُنشر علنًا.</p>
-    </div>
-    <div>
-      <p class="small"><b data-i18n="foot_contact_t">تواصل</b></p>
-      <p class="small muted"><a href="./officials.html" data-i18n="foot_contact">متابعة البلاغ عبر لوحة المسؤولين</a></p>
-      <p class="small muted" data-i18n="foot_rights">© 2026 سيفيك مايند — المنيا</p>
-    </div>
-  </div>
+  <div class="wrap"><div class="legal" style="border:0;margin:0;padding:0">
+    <span data-i18n="foot_rights">© 2026 سيفيك مايند — المنيا</span>
+    <span data-i18n="foot_built">—</span>
+  </div></div>
 </footer>
 
+<script src="./assets/config.js?v=9"></script>
+<script src="./assets/common.js?v=9"></script>
+<script type="module" src="./assets/officials.js?v=9"></script>
 </body>
 </html>
