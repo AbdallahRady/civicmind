@@ -235,7 +235,7 @@ function photoUrl(path) {
   return path ? `${CFG.SUPABASE_URL}/storage/v1/object/public/report-photos/${path}` : "";
 }
 
-const CAT_GLYPH = { garbage: "▤", water: "≈", pothole: "▭", lighting: "◍", safety: "!", sidewalk: "⇥", traffic: "⇧", tree: "♣", other: "•" };
+const CAT_GLYPH = { garbage: "●", water: "●", pothole: "●", lighting: "●", safety: "●", sidewalk: "●", traffic: "●", tree: "●", other: "●" };
 
 function card(r) {
   const dept = state.depts[r.department_slug] || {};
@@ -265,7 +265,7 @@ function card(r) {
       <div class="rc-meta">
         <span class="chip band-${r.priority_band || "low"}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</span>
         <span class="chip">${CM.esc(CM.deptLabel(r.department_slug, dept.name_ar, dept.name_en))}</span>
-        ${nearby > 1 ? `<span class="chip">${CM.num(nearby)} ${CM.t("nearby")}</span>` : ""}
+        ${nearby > 1 ? `<span class="chip">${CM.num(nearby)} ${CM.t(nearby > 2 ? "nearby_many" : "nearby")}</span>` : ""}
         ${dupeRef ? `<span class="chip">${CM.t("dupe_of")} <span class="mono">${CM.esc(dupeRef)}</span></span>` : ""}
       </div>
       <div class="rc-sla">
