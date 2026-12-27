@@ -374,3 +374,15 @@ footer.site .legal{display:flex;gap:16px;flex-wrap:wrap;margin-top:26px;padding-
   .chat-starters{padding:0 14px 12px}
   .msg .bubble{font-size:.9rem}
 }
+
+/* ---------- phone header: keep the brand on one line, drop the signed-in email ---------- */
+@media(max-width:640px){
+  header.site .bar{gap:8px;height:auto;padding:8px 0;flex-wrap:nowrap;align-items:center}
+  header.site .brandtext .tag{display:none}
+  header.site .brandtext b{font-size:.95rem}
+  header.site #who{display:none}
+  header.site .chip.city{font-size:.72rem;padding:2px 8px}
+  header.site #scopeChip{font-size:.72rem;padding:2px 8px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header.site .lang-toggle button{font-size:.72rem;padding:3px 7px}
+  header.site .btn.sm{padding:5px 10px;font-size:.78rem}
+}
