@@ -62,6 +62,7 @@
         ${(d.summary_ar || d.summary_en) ? `<div class="note"><b class="small">${CM.t("res_summary")}:</b>
           <div class="small">${CM.esc(CM.lang === "ar" ? (d.summary_ar || d.summary_en) : (d.summary_en || d.summary_ar))}</div></div>` : ""}
         ${d.address ? `<p class="small muted" style="margin:12px 0 0">${CM.esc(d.address)}</p>` : ""}
+        ${d.limited ? `<div class="note small" style="margin-top:12px">${CM.t("track_limited")}</div>` : ""}
       </div>
     </div>
     <div class="card pad">
