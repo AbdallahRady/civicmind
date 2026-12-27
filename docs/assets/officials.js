@@ -1,251 +1,648 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const CFG = window.CIVICMIND;
 const CM = window.CM;
 const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
 
-let rows = [];
-let cats = [];
+const BAND_COLOR = { critical: "#a8231b", high: "#b45309", medium: "#8a6a06", low: "#15803d" };
+const STATUS_COLOR = { new: "#64748b", assigned: "#0f6b5c", in_progress: "#b45309", resolved: "#15803d", rejected: "#9ca3af" };
+const STATUSES = ["new", "assigned", "in_progress", "resolved", "rejected"];
+const OPEN = ["new", "assigned", "in_progress"];
 
-const CAT_LABELS = {
-  pothole: ["حفرة في الطريق", "Pothole"], water: ["تسريب مياه أو صرف", "Water leak"],
-  garbage: ["قمامة متراكمة", "Garbage"], lighting: ["إنارة مكسورة", "Street light"],
-  sidewalk: ["رصيف تالف", "Sidewalk"], tree: ["شجرة / مساحة خضراء", "Tree"],
-  traffic: ["مشكلة مرورية", "Traffic"], safety: ["خطر على السلامة", "Safety hazard"],
-  other: ["بلاغ آخر", "Other"]
+const state = {
+  rows: [], depts: {}, deptList: [], me: null, scope: "city",
+  token: null, tab: "queue", map: null, markers: [], booted: false,
+  current: null, events: {}
 };
 
+/* ---------------------------------------------------------------- views */
 function show(view) {
   $("loginView").classList.toggle("hidden", view !== "login");
+  $("noDeptView").classList.toggle("hidden", view !== "noDept");
   $("dashView").classList.toggle("hidden", view !== "dash");
-  const lo = $("logoutBtn");
-  if (lo) lo.classList.toggle("hidden", view !== "dash");
-  const nav = document.querySelector('header.site a[href="./officials.html"]');
-  if (nav) nav.classList.toggle("hidden", view === "dash");
+  $("logoutBtn").classList.toggle("hidden", view !== "dash");
+  $("scopeChip").classList.toggle("hidden", view !== "dash");
 }
 
-async function signIn(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { CM.toast(CM.t("login_err"), true); return false; }
-  return true;
-}
-
+/* ---------------------------------------------------------------- auth */
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("loginBtn").disabled = true;
-  await signIn($("email").value.trim(), $("password").value.trim());
+  const { error } = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(), password: $("password").value.trim()
+  });
   $("loginBtn").disabled = false;
+  if (error) CM.toast(CM.t("login_err"), true);
 });
 
-$("logoutBtn").addEventListener("click", async () => { await sb.auth.signOut(); show("login"); });
+$("logoutBtn").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  state.rows = []; state.me = null;
+  show("login");
+});
 
-async function loadCats() {
-  const { data } = await sb.from("categories").select("slug,name_ar,name_en").order("slug");
-  cats = data || [];
-  const sel = $("fCat");
-  cats.forEach((c) => {
-    const o = document.createElement("option");
-    o.value = c.slug;
-    o.dataset.ar = c.name_ar; o.dataset.en = c.name_en;
-    o.textContent = CM.lang === "ar" ? c.name_ar : c.name_en;
-    sel.appendChild(o);
+sb.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") show("login");
+});
+
+async function boot(session) {
+  state.token = session.access_token;
+  $("who").textContent = session.user.email || "";
+  $("who").classList.remove("hidden");
+
+  const { data: me, error } = await sb.from("officials")
+    .select("role,department_slug,full_name,email,active").eq("user_id", session.user.id).maybeSingle();
+
+  if (error || !me) { show("noDept"); return; }
+  state.me = me;
+  if (me.role !== "admin" && !me.department_slug) { show("noDept"); return; }
+  state.scope = me.role === "admin" ? "city" : me.department_slug;
+
+  const { data: depts } = await sb.from("departments").select("slug,name_ar,name_en,sla_hours").order("sla_hours");
+  state.deptList = depts || [];
+  state.deptList.forEach((d) => { state.depts[d.slug] = d; });
+
+  const chip = $("scopeChip");
+  if (me.role === "admin") {
+    chip.textContent = CM.t("scope_city");
+  } else {
+    const d = state.depts[me.department_slug];
+    chip.textContent = d ? CM.deptLabel(d.slug, d.name_ar, d.name_en) : me.department_slug;
+  }
+  chip.className = "chip brand";
+
+  show("dash");
+  wire();
+  await loadReports();
+  loadBriefing(false);
+}
+
+function wire() {
+  if (state.booted) return;
+  state.booted = true;
+
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.addEventListener("click", () => selectTab(t.dataset.tab));
+  });
+  $("refreshBtn").addEventListener("click", () => { loadReports(); });
+  $("briefRefresh").addEventListener("click", () => loadBriefing(true));
+
+  ["fStatus", "fCat", "fBand"].forEach((id) => $(id).addEventListener("change", renderQueue));
+  $("fSearch").addEventListener("input", renderQueue);
+
+  $("drawerClose").addEventListener("click", closeDrawer);
+  $("scrim").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  $("askForm").addEventListener("submit", (e) => { e.preventDefault(); ask($("askInput").value); });
+  renderSuggestions();
+
+  document.addEventListener("cm:lang", () => {
+    const chip = $("scopeChip");
+    if (state.me) {
+      if (state.me.role === "admin") chip.textContent = CM.t("scope_city");
+      else {
+        const d = state.depts[state.me.department_slug];
+        chip.textContent = d ? CM.deptLabel(d.slug, d.name_ar, d.name_en) : state.me.department_slug;
+      }
+    }
+    renderSuggestions();
+    renderAll();
+    if (state.current) openDrawer(state.current, true);
   });
 }
 
+function selectTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === tab)));
+  ["queue", "map", "insights", "ask"].forEach((p) => {
+    $("panel-" + p).classList.toggle("hidden", p !== tab);
+  });
+  if (tab === "map") renderMap();
+  if (tab === "insights") renderInsights();
+}
+
+/* ---------------------------------------------------------------- data */
 async function loadReports() {
   const { data, error } = await sb.from("reports")
-    .select("id,reference,created_at,title,description,category_slug,category_confidence,department_slug,severity,affected_area_m2,lat,lng,address,photo_path,status,priority_score,priority_band,priority_breakdown,ai,duplicate_of,duplicate_score,routed_at,updated_at")
+    .select("id,reference,created_at,title,description,category_slug,category_confidence,department_slug,severity,affected_area_m2,lat,lng,address,photo_path,status,priority_score,priority_band,priority_breakdown,ai,duplicate_of,duplicate_score,routed_at,updated_at,resolved_at")
     .order("priority_score", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(500);
   if (error) { CM.toast(error.message, true); return; }
-  rows = data || [];
-  render();
+  state.rows = data || [];
+  $("lastLoad").textContent = CM.date(new Date().toISOString());
+  renderAll();
+}
+
+function slaOf(slug) {
+  const d = state.depts[slug];
+  return d ? Number(d.sla_hours) : 72;
+}
+function isOpen(r) { return OPEN.indexOf(r.status) !== -1; }
+function hoursOpen(r) { return (Date.now() - new Date(r.created_at).getTime()) / 3600000; }
+function isOverdue(r) { return isOpen(r) && hoursOpen(r) > slaOf(r.department_slug); }
+
+function metrics() {
+  const rows = state.rows;
+  const open = rows.filter(isOpen);
+  const crit = open.filter((r) => r.priority_band === "critical" || r.priority_band === "high");
+  const overdue = open.filter(isOverdue);
+  const resolved = rows.filter((r) => r.status === "resolved");
+  const avg = rows.length ? rows.reduce((a, r) => a + Number(r.priority_score || 0), 0) / rows.length : 0;
+  const lowConf = rows.filter((r) => r.category_confidence != null && Number(r.category_confidence) < 0.55);
+  const resolvedHours = resolved.filter((r) => r.resolved_at)
+    .map((r) => (new Date(r.resolved_at) - new Date(r.created_at)) / 3600000);
+  const avgResolve = resolvedHours.length ? resolvedHours.reduce((a, b) => a + b, 0) / resolvedHours.length : null;
+  return { total: rows.length, open, crit, overdue, resolved, avg, lowConf, avgResolve };
+}
+
+function renderAll() {
+  renderKpis();
+  renderQueue();
+  if (state.tab === "map") renderMap();
+  if (state.tab === "insights") renderInsights();
+}
+
+function renderKpis() {
+  const m = metrics();
+  $("kOpen").textContent = CM.num(m.open.length);
+  $("kOpenD").textContent = `${CM.num(m.total)} ${CM.t("k_total")}`;
+  $("kCrit").textContent = CM.num(m.crit.length);
+  $("kCritD").textContent = `${CM.t("band_critical")} / ${CM.t("band_high")}`;
+  $("kOver").textContent = CM.num(m.overdue.length);
+  $("kOverD").textContent = CM.t("k_overdue");
+  $("kRes").textContent = CM.num(m.resolved.length);
+  $("kResD").textContent = m.avgResolve == null ? "—" : `${CM.t("th_avg_hours")}: ${CM.hours(m.avgResolve)}`;
+  $("kAvg").textContent = CM.num(m.avg, 2);
+  $("kAvgD").textContent = `${m.lowConf.length} ${CM.t("k_ai")}`;
+}
+
+/* ---------------------------------------------------------------- queue */
+function filterOptions() {
+  const cats = Array.from(new Set(state.rows.map((r) => r.category_slug).filter(Boolean))).sort();
+  const fs = $("fStatus"), fc = $("fCat"), fb = $("fBand");
+  const keepS = fs.value, keepC = fc.value, keepB = fb.value;
+  fs.innerHTML = `<option value="">${CM.t("filter_status")}</option>` +
+    STATUSES.map((s) => `<option value="${s}">${CM.statusLabel(s)}</option>`).join("");
+  fb.innerHTML = `<option value="">${CM.t("filter_band")}</option>` +
+    ["critical", "high", "medium", "low"].map((b) => `<option value="${b}">${CM.bandLabel(b)}</option>`).join("");
+  fc.innerHTML = `<option value="">${CM.t("filter_cat")}</option>` +
+    cats.map((c) => `<option value="${c}">${CM.catLabel(c)}</option>`).join("");
+  fs.value = keepS; fc.value = keepC; fb.value = keepB;
+}
+
+function visibleRows() {
+  const fs = $("fStatus").value, fc = $("fCat").value, fb = $("fBand").value;
+  const q = $("fSearch").value.trim().toLowerCase();
+  return state.rows.filter((r) =>
+    (!fs || r.status === fs) && (!fc || r.category_slug === fc) && (!fb || r.priority_band === fb) &&
+    (!q || (r.description || "").toLowerCase().includes(q) || (r.address || "").toLowerCase().includes(q) ||
+      (r.reference || "").toLowerCase().includes(q)));
 }
 
 function photoUrl(path) {
-  if (!path) return "";
-  return `${CFG.SUPABASE_URL}/storage/v1/object/public/report-photos/${path}`;
+  return path ? `${CFG.SUPABASE_URL}/storage/v1/object/public/report-photos/${path}` : "";
 }
 
-function stats() {
-  const total = rows.length;
-  const assigned = rows.filter((r) => r.status === "assigned" || r.status === "in_progress").length;
-  const resolved = rows.filter((r) => r.status === "resolved").length;
-  const avg = total ? rows.reduce((a, r) => a + Number(r.priority_score || 0), 0) / total : 0;
-  $("sTotal").textContent = total;
-  $("sAssigned").textContent = assigned;
-  $("sResolved").textContent = resolved;
-  $("sAvg").textContent = avg.toFixed(2);
+function card(r) {
+  const img = r.photo_path
+    ? `<img src="${photoUrl(r.photo_path)}" alt="" loading="lazy">`
+    : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
+  const summary = r.ai ? (CM.lang === "ar" ? r.ai.summary_ar : (r.ai.summary_en || r.ai.summary_ar)) : "";
+  const dupeRef = r.duplicate_of ? (state.rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
+  const late = isOverdue(r);
+  return `<article class="report-card" data-id="${r.id}" tabindex="0">
+    ${img}
+    <div style="min-width:0">
+      <div class="row" style="justify-content:space-between;gap:8px">
+        <div class="row tight">
+          <b class="mono">${CM.esc(r.reference)}</b>
+          <span class="chip band-${r.priority_band || "low"}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</span>
+          <span class="chip">${CM.esc(CM.catLabel(r.category_slug))}${r.category_confidence != null ? " · " + Math.round(r.category_confidence * 100) + "%" : ""}</span>
+          ${dupeRef ? `<span class="chip">${CM.t("dupe_of")} ${CM.esc(dupeRef)}</span>` : ""}
+          ${late ? `<span class="chip band-critical">${CM.t("k_overdue")}</span>` : ""}
+        </div>
+        <span class="small muted" style="white-space:nowrap">${CM.date(r.created_at)}</span>
+      </div>
+      <p class="small" style="margin:8px 0 6px">${CM.esc((r.description || "").slice(0, 220))}</p>
+      ${summary ? `<p class="small muted" style="margin:0 0 6px"><b>${CM.t("res_summary")}:</b> ${CM.esc(summary)}</p>` : ""}
+      <div class="row" style="justify-content:space-between;margin-top:8px">
+        <div class="row tight">
+          <span class="chip status-${r.status}">${CM.statusLabel(r.status)}</span>
+          <span class="chip">${CM.esc(CM.deptLabel(r.department_slug, (state.depts[r.department_slug] || {}).name_ar, (state.depts[r.department_slug] || {}).name_en))}</span>
+        </div>
+        <button class="btn ghost sm" data-open="${r.id}" type="button">${CM.t("details")}</button>
+      </div>
+    </div>
+  </article>`;
 }
 
+function renderQueue() {
+  filterOptions();
+  const list = visibleRows();
+  $("qCount").textContent = `${CM.num(list.length)} / ${CM.num(state.rows.length)}`;
+  $("list").innerHTML = list.length
+    ? list.map(card).join("")
+    : `<div class="card"><div class="empty"><div class="eic">✓</div><div>${CM.t("empty")}</div></div></div>`;
+}
+
+$("list").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-open]");
+  if (t) { const r = state.rows.find((x) => x.id === t.dataset.open); if (r) openDrawer(r); }
+});
+$("list").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const card = e.target.closest("[data-id]");
+  if (card) { const r = state.rows.find((x) => x.id === card.dataset.id); if (r) openDrawer(r); }
+});
+
+/* ---------------------------------------------------------------- drawer */
 function breakdownHtml(b) {
   if (!b || !b.components) return "";
   const names = { severity: ["الخطورة", "Severity"], frequency: ["التكرار", "Frequency"],
                   affected_area: ["المساحة", "Area"], time: ["الحداثة", "Recency"] };
+  const i = CM.lang === "ar" ? 0 : 1;
   return Object.entries(b.components).map(([k, c]) => {
     const n = names[k] || [k, k];
     const pct = Math.round((c.contribution || 0) * 100);
-    return `<div class="bar-row"><span>${CM.lang === "ar" ? n[0] : n[1]}</span>
+    return `<div class="bar-row"><span>${n[i]}</span>
       <span class="bar-track"><span class="bar-fill" style="width:${Math.min(100, pct * 3)}%"></span></span>
-      <span class="mono">${Number(c.value).toFixed(2)}</span></div>`;
+      <span class="mono">${Number(c.value).toFixed(2)}</span></div>
+      ${c.reason ? `<div class="tiny muted" style="margin:-2px 0 6px 0">${CM.esc(c.reason)}</div>` : ""}`;
   }).join("");
 }
 
 function engineLabel(ai) {
   const e = String((ai && ai.engine) || "");
   if (e.indexOf("vision-model") === 0) return CM.lang === "ar" ? "نموذج الرؤية" : "Vision model";
-  if (e.indexOf("rules") === 0) return CM.lang === "ar" ? "تصنيف احتياطي بالكلمات (الموديل غير متاح)" : "Keyword fallback (model unavailable)";
+  if (e.indexOf("rules") === 0) return CM.lang === "ar" ? "تصنيف احتياطي بالكلمات" : "Keyword fallback";
   return e || "—";
 }
 
-function card(r) {
-  const cat = CAT_LABELS[r.category_slug] || [r.category_slug || "—", r.category_slug || "—"];
-  const catLabel = CM.lang === "ar" ? cat[0] : cat[1];
-  const img = r.photo_path
-    ? `<a href="${photoUrl(r.photo_path)}" target="_blank" rel="noopener"><img src="${photoUrl(r.photo_path)}" alt=""></a>`
-    : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
-  const ai = r.ai || null;
-  if (ai && String(ai.engine || "").indexOf("analysis-failed") === 0) {
-    ai.engine = "rules-after-error";
-  }
-  if (!ai) {
-    return `<article class="card report-card" data-id="${r.id}">
-      ${img}
-      <div>
-        <div class="row" style="justify-content:space-between;gap:8px">
-          <div class="row" style="gap:8px"><b class="mono">${CM.esc(r.reference)}</b>
-            <span class="chip">${CM.esc(catLabel)}</span></div>
-          <span class="small muted">${CM.date(r.created_at)}</span>
-        </div>
-        <p class="small" style="margin:8px 0 6px">${CM.esc(r.description).slice(0, 220)}</p>
-        <p class="small" style="color:var(--crit)">${CM.lang === "ar" ? "التحليل الآلي لم يكتمل على البلاغ ده. البلاغ محفوظ ومحتاج إعادة تحليل." : "The automated analysis did not finish on this report. It is saved and needs a re-run."}</p>
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <div class="small muted">${CM.esc(r.address || "")}</div>
-          <button class="btn sm" data-reanalyse="${r.id}">${CM.lang === "ar" ? "أعد التحليل" : "Re-analyse"}</button>
-        </div>
-      </div>
-    </article>`;
-  }
-  const summary = CM.lang === "ar" ? (ai.summary_ar || "") : (ai.summary_en || "");
-  const dupeRef = r.duplicate_of ? (rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
-  const dupe = r.duplicate_of
-    ? `<span class="chip">${CM.t("dupe_of")} ${CM.esc(dupeRef || r.duplicate_of.slice(0, 8))}${r.duplicate_score ? " · " + Number(r.duplicate_score).toFixed(2) : ""}</span>`
-    : "";
-  return `<article class="card report-card" data-id="${r.id}">
+const EVENT_LABEL = {
+  submitted: ["استلام البلاغ", "Report received"],
+  classified: ["تصنيف تلقائي", "Auto-classified"],
+  prioritised: ["حساب الأولوية", "Priority computed"],
+  routed: ["توجيه للإدارة", "Routed"],
+  status_changed: ["تغيير حالة", "Status changed"],
+  duplicate_linked: ["ربط ببلاغ سابق", "Duplicate linked"],
+  reanalysed: ["إعادة تحليل", "Re-analysis"],
+  analysis_failed: ["فشل التحليل", "Analysis failed"]
+};
+
+async function openDrawer(r, keepScroll) {
+  state.current = r;
+  $("drawerTitle").textContent = r.reference;
+  const ai = r.ai || {};
+  const summary = CM.lang === "ar" ? (ai.summary_ar || "") : (ai.summary_en || ai.summary_ar || "");
+  const rationale = CM.lang === "ar" ? (ai.rationale_ar || "") : (ai.rationale_en || ai.rationale_ar || "");
+  const img = r.photo_path ? `<img src="${photoUrl(r.photo_path)}" alt="" style="width:100%;max-height:280px;object-fit:cover;border-radius:12px">` : "";
+  const dept = state.depts[r.department_slug] || {};
+  const i = CM.lang === "ar" ? 0 : 1;
+
+  $("drawerBody").innerHTML = `
     ${img}
-    <div>
-      <div class="row" style="justify-content:space-between;gap:8px">
-        <div class="row" style="gap:8px">
-          <b class="mono">${CM.esc(r.reference)}</b>
+    <div class="card pad" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between">
+        <div class="row tight">
           <span class="chip band-${r.priority_band || "low"}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</span>
-          <span class="chip">${CM.esc(catLabel)}${r.category_confidence != null ? " · " + Math.round(r.category_confidence * 100) + "%" : ""}</span>
-          ${dupe}
+          <span class="chip">${CM.esc(CM.catLabel(r.category_slug))}</span>
+          <span class="chip status-${r.status}">${CM.statusLabel(r.status)}</span>
         </div>
         <span class="small muted">${CM.date(r.created_at)}</span>
       </div>
-      <p class="small" style="margin:8px 0 6px">${CM.esc(r.description).slice(0, 220)}</p>
-      ${summary ? `<p class="small muted" style="margin:0 0 6px"><b>${CM.t("res_summary")}:</b> ${CM.esc(summary)}</p>` : ""}
-      <div class="small muted">${CM.esc(r.address || "")} · ${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)}</div>
-      <div class="row" style="margin-top:10px;justify-content:space-between">
-        <div class="row" style="gap:8px">
-          <span class="chip status-${r.status}">${CM.statusLabel(r.status)}</span>
-          <select data-status="${r.id}" style="width:auto;padding:5px 9px;font-size:.85rem">
-            ${["assigned","in_progress","resolved","rejected"].map((s) =>
-              `<option value="${s}" ${r.status === s ? "selected" : ""}>${CM.statusLabel(s)}</option>`).join("")}
-          </select>
-        </div>
-        <button class="btn ghost sm" data-toggle="${r.id}">${CM.t("details")}</button>
-      </div>
-      <div class="hidden" data-detail="${r.id}" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
-        <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${engineLabel(ai)}${ai.model ? " · " + CM.esc(ai.model) : ""} · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}% · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}</div>
-        ${breakdownHtml(r.priority_breakdown)}
-        ${ai.rationale_ar ? `<p class="small muted" style="margin-top:8px">${CM.esc(CM.lang === "ar" ? ai.rationale_ar : (ai.rationale_en || ai.rationale_ar))}</p>` : ""}
-        ${r.duplicate_score ? `<p class="small muted">${CM.t("dupe_of")}: ${Number(r.duplicate_score).toFixed(2)}</p>` : ""}
+      <p class="small" style="margin:12px 0 8px">${CM.esc(r.description || "")}</p>
+      <div class="small muted">${CM.esc(r.address || "—")} · <span class="mono">${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)}</span></div>
+      <div class="small muted" style="margin-top:6px">${CM.t("res_dept")}: <b>${CM.esc(CM.deptLabel(r.department_slug, dept.name_ar, dept.name_en))}</b>
+        · ${CM.t("track_eta")}: ${CM.num(slaOf(r.department_slug))} ${CM.lang === "ar" ? "ساعة" : "h"}
+        · ${CM.lang === "ar" ? "مفتوح من" : "open for"} ${CM.hours(hoursOpen(r))}</div>
+      <div class="row" style="margin-top:14px;gap:8px">
+        <label class="small" style="margin:0;align-self:center" for="dStatus">${CM.t("d_status")}</label>
+        <select id="dStatus" style="width:auto;padding:7px 11px">
+          ${STATUSES.map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${CM.statusLabel(s)}</option>`).join("")}
+        </select>
+        <button class="btn ghost sm" id="dReanalyse" type="button">${CM.t("d_reanalyse")}</button>
       </div>
     </div>
-  </article>`;
+
+    ${ai.engine ? `<div class="card pad" style="margin-top:14px">
+      <h4>${CM.t("d_ai")}</h4>
+      <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${CM.esc(engineLabel(ai))}${ai.model ? " · " + CM.esc(ai.model) : ""}
+        · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}%
+        · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}
+        ${ai.latency_ms ? ` · ${ai.latency_ms} ms` : ""}</div>
+      ${summary ? `<div class="note small">${CM.esc(summary)}</div>` : ""}
+      ${rationale ? `<p class="small muted" style="margin:10px 0 0">${CM.esc(rationale)}</p>` : ""}
+      ${(ai.urgency_signals || []).length ? `<div class="row tight" style="margin-top:8px">${ai.urgency_signals.map((s) => `<span class="chip">${CM.esc(s)}</span>`).join("")}</div>` : ""}
+      ${ai.engine && String(ai.engine).indexOf("analysis-failed") === 0 ? `<p class="small" style="color:var(--crit)">${CM.esc(ai.error || "")}</p>` : ""}
+    </div>` : ""}
+
+    <div class="card pad" style="margin-top:14px">
+      <h4>${CM.t("d_priority")}</h4>
+      <div style="margin-top:10px">${breakdownHtml(r.priority_breakdown)}</div>
+      <div class="tiny muted" style="margin-top:8px">score = 0.35·severity + 0.25·frequency + 0.20·area + 0.20·recency = <b>${r.priority_breakdown && r.priority_breakdown.score != null ? r.priority_breakdown.score : "—"}</b></div>
+    </div>
+
+    <div class="card pad" style="margin-top:14px">
+      <h4>${CM.t("d_timeline")}</h4>
+      <ul class="timeline" style="margin-top:12px" id="dEvents">
+        <li class="muted small">${CM.t("loading")}</li>
+      </ul>
+    </div>`;
+
+  $("scrim").classList.add("on");
+  $("drawer").classList.add("on");
+  if (!keepScroll) $("drawer").scrollTop = 0;
+
+  $("dStatus").addEventListener("change", (e) => setStatus(r, e.target.value));
+  $("dReanalyse").addEventListener("click", () => reanalyse(r, $("dReanalyse")));
+  loadEvents(r);
 }
 
-function render() {
-  stats();
-  const fs = $("fStatus").value, fc = $("fCat").value, fb = $("fBand").value;
-  const list = rows.filter((r) =>
-    (!fs || r.status === fs) && (!fc || r.category_slug === fc) && (!fb || r.priority_band === fb));
-  $("list").innerHTML = list.length ? list.map(card).join("") : `<div class="muted">${CM.t("empty")}</div>`;
+function closeDrawer() {
+  $("scrim").classList.remove("on");
+  $("drawer").classList.remove("on");
+  state.current = null;
 }
 
-$("list").addEventListener("click", async (e) => {
-  const t = e.target;
-  const id = t.dataset.reanalyse;
-  if (id) {
-    t.disabled = true;
-    t.textContent = CM.lang === "ar" ? "بيحلل..." : "Analysing...";
-    try {
-      const { data: sess } = await sb.auth.getSession();
-      const token = sess?.session?.access_token;
-      if (!token) throw new Error("no session");
-      const res = await fetch(CFG.SUBMIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + token },
-        body: JSON.stringify({ action: "reanalyse", report_id: id }),
-      });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || res.status);
-      CM.toast(CM.lang === "ar" ? "تم التحليل من جديد" : "Analysis re-run");
-      await loadReports();
-      return;
-    } catch (err) {
-      CM.toast(CM.lang === "ar" ? "إعادة التحليل ماحصلتش، جرّب تاني" : "The re-run failed, try again", true);
-      t.disabled = false;
-      t.textContent = CM.lang === "ar" ? "أعد التحليل" : "Re-analyse";
-      return;
-    }
-  }
-  if (t.dataset.toggle) {
-    const d = document.querySelector(`[data-detail="${t.dataset.toggle}"]`);
-    if (d) d.classList.toggle("hidden");
-  }
-});
+async function loadEvents(r) {
+  const el = $("dEvents");
+  if (!el) return;
+  const { data, error } = await sb.from("report_events")
+    .select("at,actor,kind,detail").eq("report_id", r.id).order("at", { ascending: false }).limit(30);
+  if (error || !data) { el.innerHTML = `<li class="muted small">—</li>`; return; }
+  const i = CM.lang === "ar" ? 0 : 1;
+  el.innerHTML = data.map((e) => {
+    const lab = EVENT_LABEL[e.kind] || [e.kind, e.kind];
+    let extra = "";
+    if (e.kind === "status_changed" && e.detail && e.detail.status) extra = " → " + CM.statusLabel(e.detail.status);
+    if (e.kind === "routed" && e.detail && e.detail.department) extra = " → " + CM.esc(e.detail.department);
+    return `<li><b>${CM.esc(lab[i])}${extra}</b>
+      <div class="small muted">${CM.date(e.at)} · ${CM.esc(e.actor || "")}</div></li>`;
+  }).join("") || `<li class="muted small">—</li>`;
+}
 
-$("list").addEventListener("change", async (e) => {
-  const id = e.target.dataset.status;
-  if (!id) return;
-  const status = e.target.value;
+async function setStatus(r, status) {
   const patch = { status };
   if (status === "resolved") patch.resolved_at = new Date().toISOString();
-  const { error } = await sb.from("reports").update(patch).eq("id", id);
+  const { error } = await sb.from("reports").update(patch).eq("id", r.id);
   if (error) { CM.toast(error.message, true); return; }
-  const { data: u } = await sb.auth.getUser();
   await sb.from("report_events").insert({
-    report_id: id, actor: u?.user?.email || "official", kind: "status_changed", detail: { status }
+    report_id: r.id, actor: (state.me && state.me.email) || "official", kind: "status_changed", detail: { status }
   });
+  r.status = status;
+  if (status === "resolved") r.resolved_at = patch.resolved_at;
   CM.toast(CM.t("saved"));
-  loadReports();
-});
+  renderAll();
+  openDrawer(r, true);
+}
 
-["fStatus", "fCat", "fBand"].forEach((id) => $(id).addEventListener("change", render));
-$("refreshBtn").addEventListener("click", loadReports);
-
-document.addEventListener("cm:lang", () => {
-  document.querySelectorAll("#fCat option").forEach((o) => {
-    if (o.dataset.ar) o.textContent = CM.lang === "ar" ? o.dataset.ar : o.dataset.en;
-  });
-  render();
-});
-
-sb.auth.onAuthStateChange((_event, session) => {
-  if (session) {
-    if ($("who")) $("who").textContent = session.user.email || "";
-    show("dash");
-    loadCats().then(loadReports);
-  } else {
-    if ($("who")) $("who").textContent = "";
-    show("login");
+async function reanalyse(r, btn) {
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = CM.t("d_analysing");
+  try {
+    const res = await fetch(CFG.SUBMIT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + state.token },
+      body: JSON.stringify({ action: "reanalyse", report_id: r.id })
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || res.status);
+    await loadReports();
+    const fresh = state.rows.find((x) => x.id === r.id);
+    if (fresh) openDrawer(fresh, true);
+    CM.toast(CM.lang === "ar" ? "تم التحليل من جديد" : "Analysis re-run");
+  } catch (err) {
+    CM.toast(CM.lang === "ar" ? "إعادة التحليل ماحصلتش، جرّب تاني" : "The re-run failed, try again", true);
+    btn.disabled = false;
+    btn.textContent = original;
   }
-});
+}
 
+/* ---------------------------------------------------------------- map */
+function renderMap() {
+  if (!state.map) {
+    state.map = L.map("map", { scrollWheelZoom: true }).setView([CFG.CITY.lat, CFG.CITY.lng], CFG.CITY.zoom);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "© OpenStreetMap"
+    }).addTo(state.map);
+  }
+  state.markers.forEach((m) => state.map.removeLayer(m));
+  state.markers = state.rows.map((r) => {
+    const c = BAND_COLOR[r.priority_band] || BAND_COLOR.low;
+    const m = L.circleMarker([r.lat, r.lng], {
+      radius: r.priority_band === "critical" ? 9 : 7, color: "#fff", weight: 2, fillColor: c, fillOpacity: .9
+    }).addTo(state.map);
+    m.bindPopup(`<b>${CM.esc(r.reference)}</b><br>${CM.esc(CM.catLabel(r.category_slug))}<br>
+      ${CM.bandLabel(r.priority_band)} · ${CM.statusLabel(r.status)}<br>
+      <span style="color:#666">${CM.esc((r.address || "").slice(0, 60))}</span>`);
+    m.on("click", () => openDrawer(r));
+    return m;
+  });
+  setTimeout(() => state.map.invalidateSize(), 120);
+}
+
+/* ---------------------------------------------------------------- insights */
+function renderInsights() {
+  const rows = state.rows;
+
+  const byCat = {};
+  rows.forEach((r) => { const k = r.category_slug || "other"; byCat[k] = (byCat[k] || 0) + 1; });
+  $("cCats").innerHTML = CM.bars(
+    Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([k, v]) => ({ label: CM.catLabel(k), value: v }))
+  );
+
+  const byStatus = STATUSES.map((s) => ({ key: s, label: CM.statusLabel(s), value: rows.filter((r) => r.status === s).length, color: STATUS_COLOR[s] }));
+  const total = rows.length || 1;
+  $("cStatus").innerHTML = CM.donut(byStatus.filter((s) => s.value));
+  $("cStatusLegend").innerHTML = byStatus.map((s) =>
+    `<div class="row tight small"><i style="width:9px;height:9px;border-radius:3px;background:${s.color};display:inline-block"></i>
+      <span>${s.label}</span><b class="mono" style="margin-inline-start:auto">${s.value}</b>
+      <span class="muted">${Math.round(s.value / total * 100)}%</span></div>`).join("");
+
+  const days = [];
+  for (let d = 13; d >= 0; d--) {
+    const day = new Date(Date.now() - d * 86400000);
+    const key = day.toISOString().slice(0, 10);
+    days.push({ key, n: rows.filter((r) => (r.created_at || "").slice(0, 10) === key).length });
+  }
+  const maxDay = Math.max.apply(null, days.map((d) => d.n).concat([1]));
+  $("cTrend").innerHTML = CM.sparkline(days.map((d) => d.n), 320, 56) +
+    `<div class="row small muted" style="justify-content:space-between;margin-top:6px">
+      <span>${CM.day(days[0].key)}</span>
+      <span>${CM.lang === "ar" ? "أقصى يوم" : "peak"}: ${maxDay}</span>
+      <span>${CM.day(days[days.length - 1].key)}</span></div>`;
+
+  const resByCat = {};
+  rows.filter((r) => r.resolved_at).forEach((r) => {
+    const k = r.category_slug || "other";
+    const h = (new Date(r.resolved_at) - new Date(r.created_at)) / 3600000;
+    (resByCat[k] = resByCat[k] || []).push(h);
+  });
+  const resRows = Object.entries(resByCat).map(([k, arr]) => ({
+    label: CM.catLabel(k), value: arr.reduce((a, b) => a + b, 0) / arr.length
+  })).sort((a, b) => b.value - a.value).slice(0, 8);
+  $("cResolve").innerHTML = resRows.length
+    ? CM.bars(resRows, { format: (v) => CM.num(v, 1) })
+    : `<div class="muted small">${CM.t("empty")}</div>`;
+
+  const deptRows = state.deptList.map((d) => {
+    const rs = rows.filter((r) => r.department_slug === d.slug);
+    const open = rs.filter(isOpen);
+    const over = rs.filter(isOverdue);
+    const done = rs.filter((r) => r.resolved_at);
+    const avgH = done.length ? done.reduce((a, r) => a + (new Date(r.resolved_at) - new Date(r.created_at)) / 3600000, 0) / done.length : null;
+    return { d, total: rs.length, open: open.length, over: over.length, avgH };
+  }).sort((a, b) => b.open - a.open);
+  $("tDepts").innerHTML = deptRows.map((x) => `<tr>
+    <td><b>${CM.esc(CM.deptLabel(x.d.slug, x.d.name_ar, x.d.name_en))}</b></td>
+    <td class="mono">${CM.num(x.d.sla_hours)}${CM.lang === "ar" ? " س" : "h"}</td>
+    <td class="mono">${CM.num(x.total)}</td>
+    <td class="mono">${CM.num(x.open)}</td>
+    <td class="mono" style="${x.over ? "color:var(--crit);font-weight:700" : ""}">${CM.num(x.over)}</td>
+    <td class="mono">${x.avgH == null ? "—" : CM.num(x.avgH, 1)}</td>
+  </tr>`).join("");
+
+  const cells = {};
+  rows.forEach((r) => {
+    const key = `${Number(r.lat).toFixed(3)},${Number(r.lng).toFixed(3)}`;
+    (cells[key] = cells[key] || []).push(r);
+  });
+  const hot = Object.values(cells).filter((g) => g.length > 1)
+    .sort((a, b) => b.length - a.length).slice(0, 6);
+  $("cHot").innerHTML = hot.length ? `<div class="stack">${hot.map((g) => {
+    const r0 = g[0];
+    return `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line-2);padding-bottom:8px">
+      <div><b class="mono">${g.length}×</b> ${CM.esc(CM.catLabel(r0.category_slug))}
+        <div class="small muted">${CM.esc(r0.address || `${Number(r0.lat).toFixed(4)}, ${Number(r0.lng).toFixed(4)}`)}</div></div>
+      <button class="btn quiet sm" type="button" data-hot="${CM.esc(Number(r0.lat).toFixed(3) + "," + Number(r0.lng).toFixed(3))}">${CM.t("details")}</button>
+    </div>`;
+  }).join("")}</div>` : `<div class="muted small">${CM.t("empty")}</div>`;
+
+  document.querySelectorAll("[data-hot]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const r = state.rows.find((x) => Number(x.lat).toFixed(3) + "," + Number(x.lng).toFixed(3) === b.dataset.hot);
+      if (r) openDrawer(r);
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- AI */
+async function aiCall(payload) {
+  const res = await fetch(CFG.AI_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_KEY, Authorization: "Bearer " + state.token },
+    body: JSON.stringify(payload)
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+  return body;
+}
+
+async function loadBriefing(refresh) {
+  const body = $("briefBody");
+  body.innerHTML = `<div class="small muted">${CM.t("ai_generating")}</div>
+    <div class="skeleton" style="width:95%;margin-top:10px"></div>
+    <div class="skeleton" style="width:80%;margin-top:10px"></div>`;
+  try {
+    const out = await aiCall({ action: "briefing", refresh: !!refresh });
+    renderBriefing(out);
+  } catch (err) {
+    // The analyst function is not deployed for this project: hide the panel rather
+    // than show a dead box to an official.
+    const card = document.querySelector(".ai-card");
+    if (card) card.classList.add("hidden");
+    const askTab = document.querySelector('.tab[data-tab="ask"]');
+    if (askTab) askTab.classList.add("hidden");
+  }
+}
+
+function renderBriefing(out) {
+  const lang = CM.lang === "ar" ? "ar" : "en";
+  const b = (out.body && (out.body[lang] || out.body.ar)) || {};
+  const snap = out.snapshot || {};
+  const ov = (snap.overview_7d && snap.overview_7d.rows && snap.overview_7d.rows[0]) || {};
+  const sla = (snap.sla_risk && snap.sla_risk.rows) || [];
+  const crit = (snap.critical_open && snap.critical_open.rows) || [];
+  const chips = [
+    ov.total != null ? `${ov.total} ${CM.lang === "ar" ? "بلاغ في ٧ أيام" : "reports / 7d"}` : null,
+    ov.open != null ? `${ov.open} ${CM.t("k_open")}` : null,
+    ov.critical_open != null ? `${ov.critical_open} ${CM.t("band_critical")}` : null,
+    sla.length ? `${sla.length} ${CM.t("k_overdue")}` : null,
+    ov.avg_resolve_hours != null ? `${ov.avg_resolve_hours} ${CM.lang === "ar" ? "ساعة متوسط الحل" : "h avg resolve"}` : null
+  ].filter(Boolean);
+
+  $("briefStamp").textContent = (out.cached ? CM.t("ai_cached") + " · " : "") +
+    (out.created_at ? CM.date(out.created_at) : "");
+
+  $("briefBody").innerHTML = `
+    <h4>${CM.esc(b.headline || "")}</h4>
+    <p class="small" style="margin:0">${CM.esc(b.summary || "")}</p>
+    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li>${CM.esc(a)}</li>`).join("")}</ul>` : ""}
+    <div class="row tight" style="margin-top:14px">
+      <span class="tiny muted">${CM.t("ai_numbers")}:</span>
+      ${chips.map((c) => `<span class="chip">${CM.esc(c)}</span>`).join("")}
+      ${out.model ? `<span class="chip">${CM.esc(String(out.model).split("/").pop())}</span>` : ""}
+    </div>
+    ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
+}
+
+function renderSuggestions() {
+  const box = $("sugg");
+  if (!box) return;
+  box.innerHTML = ["ask_sugg1", "ask_sugg2", "ask_sugg3", "ask_sugg4"]
+    .map((k) => `<button type="button" data-q="${CM.esc(CM.t(k))}">${CM.esc(CM.t(k))}</button>`).join("");
+  box.querySelectorAll("button").forEach((b) => {
+    b.addEventListener("click", () => { $("askInput").value = b.dataset.q; ask(b.dataset.q); });
+  });
+}
+
+async function ask(question) {
+  question = (question || "").trim();
+  if (question.length < 3) return;
+  const out = $("askOut");
+  const btn = $("askBtn");
+  btn.disabled = true;
+  out.innerHTML = `<div class="card pad"><div class="small muted">${CM.t("ask_thinking")}</div>
+    <div class="skeleton" style="width:70%;margin-top:10px"></div></div>`;
+  try {
+    const res = await aiCall({ action: "ask", question, lang: CM.lang });
+    const lang = CM.lang === "ar" ? "ar" : "en";
+    const rep = (res.reply && (res.reply[lang] || res.reply.ar)) || {};
+    const rows = (res.rows && res.rows.rows) || [];
+    const cols = rows.length ? Object.keys(rows[0]) : [];
+    out.innerHTML = `
+      <div class="card pad">
+        <div class="answer">
+          <p class="small" style="margin:0"><b>${CM.esc(rep.answer || "")}</b></p>
+          ${(rep.points || []).length ? `<ul>${rep.points.map((p) => `<li>${CM.esc(p)}</li>`).join("")}</ul>` : ""}
+        </div>
+        <div class="meta-line">
+          <span>${CM.t("ask_intent")}: <b class="mono">${CM.esc(res.intent || "—")}</b></span>
+          ${res.params ? `<span class="mono">days=${res.params.days ?? "—"} · limit=${res.params.limit ?? "—"}${res.params.q ? " · q=" + CM.esc(res.params.q) : ""}</span>` : ""}
+          ${res.model ? `<span>${CM.esc(String(res.model).split("/").pop())}</span>` : ""}
+          <span>${CM.num(rows.length)} ${CM.t("ask_rows")}</span>
+        </div>
+        ${rows.length ? `<div class="table-wrap" style="margin-top:14px;max-height:320px">
+          <table><thead><tr>${cols.map((c) => `<th>${CM.esc(c)}</th>`).join("")}</tr></thead>
+          <tbody>${rows.slice(0, 25).map((r) => `<tr>${cols.map((c) => `<td class="small">${CM.esc(
+            typeof r[c] === "object" ? JSON.stringify(r[c]) : String(r[c] ?? "—"))}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table></div>` : `<div class="muted small" style="margin-top:12px">${CM.t("ask_empty")}</div>`}
+      </div>`;
+  } catch (err) {
+    const msg = String(err.message || err);
+    out.innerHTML = `<div class="card pad small">${msg === "too_many_questions" ? CM.t("ask_limit") : CM.t("err_generic")}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------------------------------------------------------------- start */
 sb.auth.getSession().then(({ data }) => {
-  if (!data.session) show("login");
+  if (data && data.session) boot(data.session);
+  else show("login");
 });
