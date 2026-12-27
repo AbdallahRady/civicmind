@@ -112,7 +112,7 @@
       foot_privacy: "بيانات البلاغ (الصورة والموقع والوصف) تُستخدم لمعالجة البلاغ وتوجيهه للإدارة المختصة فقط، ولا تُنشر علنًا. بيانات المتابعة محمية برقم البلاغ وآخر ٤ أرقام من الموبايل.",
       foot_contact_t: "تواصل", foot_contact: "متابعة البلاغ عبر لوحة المسؤولين",
       foot_rights: "© 2026 سيفيك مايند — المنيا",
-      foot_built: "نموذج رؤية خاص + تحليل بيانات على Supabase"
+      foot_built: "منصة بلاغات مدينة المنيا"
     },
     en: {
       brand: "CivicMind", city: "Minya",
@@ -225,7 +225,7 @@
       foot_privacy: "Report data (photo, location, description) is used only to process the report and route it to the responsible department. It is never published. Tracking is protected by the reference plus the last 4 digits of the mobile number.",
       foot_contact_t: "Contact", foot_contact: "Follow up through the officials dashboard",
       foot_rights: "© 2026 CivicMind — Minya",
-      foot_built: "Custom vision model + data analysis on Supabase"
+      foot_built: "Minya city reporting platform"
     }
   };
 
