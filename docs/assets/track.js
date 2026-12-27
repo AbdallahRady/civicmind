@@ -14,6 +14,19 @@
   };
 
   let last = null;
+  const DEPTS = {};
+
+  async function loadDepts() {
+    try {
+      const rows = await CM.table("departments", "select=slug,name_ar,name_en");
+      rows.forEach((d) => { DEPTS[d.slug] = d; });
+    } catch { /* the card falls back to the slug */ }
+  }
+
+  function deptName(slug) {
+    const d = DEPTS[slug];
+    return d ? CM.deptLabel(slug, d.name_ar, d.name_en) : (slug || "—");
+  }
 
   function card(d) {
     const photo = d.photo_path
@@ -32,7 +45,7 @@
         </div>
         <div class="row" style="margin-top:12px">
           <span class="chip band-${d.band || "low"}">${CM.bandLabel(d.band)}</span>
-          <span class="chip">${CM.esc(CM.deptLabel(d.department))}</span>
+          <span class="chip">${CM.esc(deptName(d.department))}</span>
           <span class="chip">${CM.date(d.created_at)}</span>
           ${d.sla_hours ? `<span class="chip">${CM.t("track_eta")}: ${d.sla_hours} ${CM.lang === "ar" ? "ساعة" : "h"}</span>` : ""}
         </div>
@@ -80,6 +93,7 @@
   }
 
   $("trackForm").addEventListener("submit", lookup);
+  loadDepts();
   document.addEventListener("cm:lang", () => { if (last && !last.locked) $("trackOut").innerHTML = card(last); });
 
   const ref = new URLSearchParams(location.search).get("ref");
