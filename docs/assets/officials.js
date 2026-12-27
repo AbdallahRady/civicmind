@@ -443,6 +443,7 @@ function renderMap() {
     return m;
   });
   setTimeout(() => state.map.invalidateSize(), 120);
+  setTimeout(() => state.map.invalidateSize(), 500);
 }
 
 /* ---------------------------------------------------------------- insights */
