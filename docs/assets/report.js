@@ -2,6 +2,7 @@
   const CFG = window.CIVICMIND;
   const $ = (id) => document.getElementById(id);
   let pin = null, map = null, marker = null, photoFile = null;
+  const SLA = {};
 
   const FALLBACK_CATS = [
     ["pothole", "حفرة في الطريق", "Pothole / road damage"],
@@ -29,16 +30,19 @@
 
   async function loadCategories() {
     try {
-      const r = await fetch(`${CFG.SUPABASE_URL}/rest/v1/categories?select=slug,name_ar,name_en&order=slug`, {
-        headers: { apikey: CFG.SUPABASE_KEY }
-      });
-      if (!r.ok) throw new Error(r.status);
-      const rows = await r.json();
+      const rows = await CM.table("categories", "select=slug,name_ar,name_en&order=slug");
       if (!Array.isArray(rows) || !rows.length) throw new Error("empty");
       fillCategories(rows.map((c) => [c.slug, c.name_ar, c.name_en]));
     } catch {
       fillCategories(FALLBACK_CATS);
     }
+  }
+
+  async function loadDepartments() {
+    try {
+      const rows = await CM.table("departments", "select=slug,sla_hours,name_ar,name_en");
+      rows.forEach((d) => { SLA[d.slug] = d; });
+    } catch { /* the ETA line simply stays empty */ }
   }
 
   function initMap() {
@@ -56,7 +60,11 @@
     $("coords").textContent = lat.toFixed(5) + ", " + lng.toFixed(5);
   }
 
-  $("photoDrop").addEventListener("click", () => $("photo").click());
+  const drop = $("photoDrop");
+  drop.addEventListener("click", () => $("photo").click());
+  drop.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("photo").click(); }
+  });
   $("photo").addEventListener("change", (e) => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
@@ -65,7 +73,11 @@
     img.src = URL.createObjectURL(f);
     img.classList.remove("hidden");
     $("photoPrompt").classList.add("hidden");
-    $("photoDrop").classList.add("has");
+    drop.classList.add("has");
+  });
+
+  $("description").addEventListener("input", (e) => {
+    $("descCount").textContent = `${e.target.value.length} / 600`;
   });
 
   $("geoBtn").addEventListener("click", () => {
@@ -94,10 +106,10 @@
       const pct = Math.round((c.contribution || 0) * 100);
       return `<div class="bar-row"><span>${label}</span>
         <span class="bar-track"><span class="bar-fill" style="width:${Math.min(100, pct * 3)}%"></span></span>
-        <span class="mono">${c.value.toFixed(2)}</span></div>`;
+        <span class="mono">${Number(c.value).toFixed(2)}</span></div>`;
     }).join("");
     return `<h3 style="margin-bottom:10px">${CM.t("res_why")}</h3>${rows}
-      <div class="small muted" style="margin-top:8px">score = 0.35·severity + 0.25·frequency + 0.20·area + 0.20·recency = <b>${breakdown.score}</b></div>`;
+      <div class="small muted" style="margin-top:10px">score = 0.35·severity + 0.25·frequency + 0.20·area + 0.20·recency = <b>${breakdown.score}</b></div>`;
   }
 
   $("reportForm").addEventListener("submit", async (e) => {
@@ -129,7 +141,7 @@
         body: fd
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { CM.toast(explain(data), true); return; }
+      if (!res.ok) { CM.toast(explain(data, res.status), true); return; }
       showResult(data);
     } catch (err) {
       const offline = err && /fetch|network|load failed/i.test(String(err.message));
@@ -153,8 +165,25 @@
     reference_failed: ["مشكلة مؤقتة في السيرفر. جرّب تاني.", "A temporary server problem. Try again."],
     ai_update_failed: ["البلاغ اتسجل بس التحليل مكملش. هيتحلل تلقائيًا.", "The report was saved but the analysis did not finish. It will be retried."]
   };
-  function explain(data) {
+
+  function explain(data, status) {
     const code = (data && data.error) || "unknown";
+    if (code === "rate_limited") {
+      const mins = Math.max(1, Math.round(Number((data && data.retry_after) || 3600) / 60));
+      const map = {
+        too_many_from_this_connection: [
+          `وصلت الحد المسموح من البلاغات من نفس الاتصال. جرّب تاني بعد ${mins} دقيقة.`,
+          `You have reached the limit of reports from this connection. Try again in about ${mins} minutes.`],
+        too_many_from_this_number: [
+          "الرقم ده بعت بلاغات كتير في آخر ٢٤ ساعة. لو محتاج تضيف تفاصيل، ابعت بلاغ واحد بالتفاصيل الكاملة.",
+          "This number has sent several reports in the last 24 hours. If you need to add detail, send one report with everything."],
+        intake_busy: [
+          "المنصة بتستقبل بلاغات كتير دلوقتي. جرّب تاني بعد شوية.",
+          "The platform is receiving a lot of reports right now. Try again in a few minutes."]
+      };
+      const m = map[data && data.reason] || map.intake_busy;
+      return CM.lang === "ar" ? m[0] : m[1];
+    }
     const m = MESSAGES[code];
     if (m) return CM.lang === "ar" ? m[0] : m[1];
     return CM.lang === "ar"
@@ -167,17 +196,28 @@
     $("resultWrap").classList.remove("hidden");
     $("rRef").textContent = d.reference;
     const band = $("rBand");
-    band.textContent = CM.bandLabel(d.priority.band);
+    band.textContent = CM.bandLabel(d.priority.band) + " · " + Number(d.priority.score).toFixed(2);
     band.className = "chip band-" + d.priority.band;
     $("rCat").textContent = CM.lang === "ar" ? d.category.ar : d.category.en;
     $("rConf").textContent = CM.t("res_conf") + ": " + Math.round(d.category.confidence * 100) + "%";
     $("rDept").textContent = d.department.ar;
+    const sla = SLA[d.department.slug];
+    $("rEta").textContent = sla ? `${sla.sla_hours} ${CM.lang === "ar" ? "ساعة" : "hours"}` : "—";
     const s = d.ai.summary_ar || d.ai.summary_en || "";
-    $("rSummary").innerHTML = s ? `<b>${CM.t("res_summary")}:</b> ` + CM.esc(s) : "";
+    $("rSummary").innerHTML = s
+      ? `<b>${CM.t("res_summary")}:</b> ` + CM.esc(CM.lang === "ar" ? (d.ai.summary_ar || s) : (d.ai.summary_en || s))
+      : "";
+    $("rSummary").classList.toggle("hidden", !s);
     $("rDup").textContent = d.duplicates.linked
       ? CM.t("res_dup_yes") + ": " + d.duplicates.of
       : "";
-    $("rWhy").innerHTML = why(d.priority);
+    $("rWhyCard").innerHTML = why(d.priority);
+    $("rWhyCard").classList.toggle("hidden", !d.priority || !d.priority.components);
+    $("trackLink").href = "./track.html?ref=" + encodeURIComponent(d.reference);
+    $("copyRef").onclick = async () => {
+      await CM.copy(d.reference);
+      CM.toast(CM.t("copied"), false, 1800);
+    };
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -189,4 +229,5 @@
 
   initMap();
   loadCategories();
+  loadDepartments();
 })();
