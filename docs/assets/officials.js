@@ -633,7 +633,11 @@ function chatSave() {
   try { localStorage.setItem(chatKey(), JSON.stringify(CHAT.messages.slice(-24))); } catch { /* storage full or blocked */ }
 }
 
-function chatBold(t) { return t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+function chatBold(t) {
+  return t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    // keep Latin references left-to-right inside Arabic text so punctuation stays put
+    .replace(/\bMIN-\d{4}-\d{5}\b/g, '<span dir="ltr" class="ref-inline">$&</span>');
+}
 
 // Render the model's plain text: paragraphs plus "- " bullets. Escaped first.
 function chatText(text) {
