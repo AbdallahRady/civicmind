@@ -372,7 +372,7 @@ async function openDrawer(r, keepScroll) {
 
     ${ai.engine ? `<div class="card pad" style="margin-top:14px">
       <h4>${CM.t("d_ai")}</h4>
-      <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${CM.esc(engineLabel(ai))}${ai.model ? " · " + CM.esc(ai.model) : ""}
+      <div class="small muted" style="margin-bottom:8px">${CM.t("ai_engine")}: ${CM.esc(engineLabel(ai))}
         · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}%
         · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}
         ${ai.latency_ms ? ` · ${ai.latency_ms} ms` : ""}</div>
@@ -385,7 +385,7 @@ async function openDrawer(r, keepScroll) {
     <div class="card pad" style="margin-top:14px">
       <h4>${CM.t("d_priority")}</h4>
       <div style="margin-top:10px">${breakdownHtml(r.priority_breakdown)}</div>
-      <div class="tiny muted" style="margin-top:8px">score = 0.35·severity + 0.25·frequency + 0.20·area + 0.20·recency = <b>${r.priority_breakdown && r.priority_breakdown.score != null ? r.priority_breakdown.score : "—"}</b></div>
+      <div class="tiny muted" style="margin-top:8px">${CM.lang === "ar" ? "الدرجة = ٠٫٣٥ × الخطورة + ٠٫٢٥ × التكرار + ٠٫٢٠ × المساحة + ٠٫٢٠ × الحداثة = " : "Score = 0.35 × severity + 0.25 × frequency + 0.20 × area + 0.20 × recency = "}<b>${r.priority_breakdown && r.priority_breakdown.score != null ? r.priority_breakdown.score : "—"}</b></div>
     </div>
 
     <div class="card pad" style="margin-top:14px">
