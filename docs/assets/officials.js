@@ -602,7 +602,7 @@ function renderBriefing(out) {
     ov.total != null ? `${ov.total} ${CM.lang === "ar" ? "بلاغ في ٧ أيام" : "reports / 7d"}` : null,
     ov.open != null ? `${ov.open} ${CM.t("k_open")}` : null,
     ov.critical_open != null ? `${ov.critical_open} ${CM.t("band_critical")}` : null,
-    sla.length ? `${sla.length} ${CM.t("k_overdue")}` : null,
+    state.rows.filter(isOverdue).length ? `${state.rows.filter(isOverdue).length} ${CM.t("k_overdue")}` : null,
     ov.avg_resolve_hours != null ? `${ov.avg_resolve_hours} ${CM.lang === "ar" ? "ساعة متوسط الحل" : "h avg resolve"}` : null
   ].filter(Boolean);
 
@@ -613,11 +613,6 @@ function renderBriefing(out) {
     <h4>${CM.esc(b.headline || "")}</h4>
     <p class="small" style="margin:0">${CM.esc(b.summary || "")}</p>
     ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li>${CM.esc(a)}</li>`).join("")}</ul>` : ""}
-    <div class="row tight" style="margin-top:14px">
-      <span class="tiny muted">${CM.t("ai_numbers")}:</span>
-      ${chips.map((c) => `<span class="chip">${CM.esc(c)}</span>`).join("")}
-      ${out.model ? `<span class="chip">${CM.esc(String(out.model).split("/").pop())}</span>` : ""}
-    </div>
     ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
 }
 
