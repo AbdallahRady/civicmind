@@ -609,9 +609,12 @@ async function ask(question) {
   btn.disabled = true;
   out.innerHTML = `<div class="card pad"><div class="small muted">${CM.t("ask_thinking")}</div>
     <div class="skeleton" style="width:70%;margin-top:10px"></div></div>`;
+  // Answer in the language the question was asked in, not the UI language.
+  const askedInArabic = /[\u0600-\u06FF]/.test(question);
+  const replyLang = askedInArabic ? "ar" : (CM.lang === "ar" ? "ar" : "en");
   try {
-    const res = await aiCall({ action: "ask", question, lang: CM.lang });
-    const lang = CM.lang === "ar" ? "ar" : "en";
+    const res = await aiCall({ action: "ask", question, lang: replyLang });
+    const lang = replyLang;
     const rep = (res.reply && (res.reply[lang] || res.reply.ar)) || {};
     const rows = (res.rows && res.rows.rows) || [];
     const cols = rows.length ? Object.keys(rows[0]) : [];
