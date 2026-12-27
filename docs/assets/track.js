@@ -15,8 +15,10 @@
 
   let last = null;
   const DEPTS = {};
+  let deptsReady = null;
 
   async function loadDepts() {
+    if (deptsReady) return deptsReady;
     try {
       const rows = await CM.table("departments", "select=slug,name_ar,name_en");
       rows.forEach((d) => { DEPTS[d.slug] = d; });
@@ -68,6 +70,7 @@
 
   async function lookup(e) {
     if (e) e.preventDefault();
+    if (deptsReady) await deptsReady;
     const ref = $("ref").value.trim();
     const verify = $("verify").value.trim();
     if (!ref) return;
@@ -93,7 +96,7 @@
   }
 
   $("trackForm").addEventListener("submit", lookup);
-  loadDepts();
+  deptsReady = loadDepts();
   document.addEventListener("cm:lang", () => { if (last && !last.locked) $("trackOut").innerHTML = card(last); });
 
   const ref = new URLSearchParams(location.search).get("ref");
