@@ -319,7 +319,7 @@ function breakdownHtml(b) {
 
 function engineLabel(ai) {
   const e = String((ai && ai.engine) || "");
-  if (e.indexOf("vision-model") === 0) return CM.lang === "ar" ? "نموذج الرؤية" : "Vision model";
+  if (e.indexOf("vision-model") === 0) return CM.lang === "ar" ? "تحليل تلقائي للصورة" : "Automatic photo analysis";
   if (e.indexOf("rules") === 0) return CM.lang === "ar" ? "تصنيف احتياطي بالكلمات" : "Keyword fallback";
   return e || "—";
 }
