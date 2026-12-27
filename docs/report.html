@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بلّغ عن مشكلة — CivicMind</title>
+<title>بلّغ عن مشكلة — CivicMind المنيا</title>
+<meta name="description" content="بلّغ عن مشكلة في مدينة المنيا: صورة، مكان على الخريطة، ووصف. تصنيف تلقائي بالذكاء الاصطناعي ورقم متابعة فوري.">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f6b5c'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="./assets/app.css?v=8">
+<link rel="stylesheet" href="./assets/app.css?v=9">
 </head>
 <body>
 <header class="site">
@@ -16,121 +18,145 @@
     <a class="brand" href="./index.html"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span class="brandtext"><b data-i18n="brand">سيفيك مايند</b><span class="tag" data-i18n="tagline">منصة بلاغات المدينة</span></span></a>
     <span class="chip city" data-i18n="city">المنيا</span>
     <span class="spacer"></span>
+    <a class="navlink" href="./track.html" data-i18n="nav_track">متابعة بلاغ</a>
     <div class="lang-toggle">
       <button data-lang="ar" aria-pressed="true">عربي</button>
       <button data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a class="btn ghost sm" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
   </div>
 </header>
 
-<main class="wrap-narrow" style="padding:26px 20px 60px">
+<main class="wrap-narrow" style="padding-top:30px">
   <div id="formWrap">
-    <h1 data-i18n="report_title">بلّغ عن مشكلة</h1>
+    <h1 style="margin-bottom:6px" data-i18n="report_title">بلّغ عن مشكلة</h1>
     <p class="muted" data-i18n="report_lead">املأ البيانات وبعد الإرسال هتاخد رقم متابعة.</p>
 
-    <form id="reportForm" class="card pad" style="margin-top:18px" novalidate>
-      <div class="field">
-        <label data-i18n="f_photo">صورة المشكلة</label>
-        <div class="photo-drop" id="photoDrop">
-          <div id="photoPrompt">
-            <div style="font-size:1.6rem">📷</div>
-            <div class="small" data-i18n="f_choose">اختار صورة أو صوّر</div>
+    <form id="reportForm" novalidate style="margin-top:22px">
+
+      <section class="card pad" style="margin-bottom:16px">
+        <div class="step-head"><span class="n">1</span><h3 data-i18n="step1">المشكلة</h3></div>
+
+        <div class="field">
+          <label data-i18n="f_photo">صورة المشكلة</label>
+          <div class="photo-drop" id="photoDrop" role="button" tabindex="0" aria-label="photo">
+            <div id="photoPrompt">
+              <div class="small" style="font-weight:600" data-i18n="f_choose">اختار صورة أو صوّر</div>
+              <div class="hint" data-i18n="f_photo_hint">صورة واضحة من مكان المشكلة (حد أقصى 8 ميجا).</div>
+            </div>
+            <img id="photoPreview" class="hidden" alt="">
           </div>
-          <img id="photoPreview" class="hidden" alt="">
+          <input type="file" id="photo" accept="image/*" capture="environment" class="hidden">
         </div>
-        <input id="photo" name="photo" type="file" accept="image/*" capture="environment" class="hidden">
-        <div class="hint" data-i18n="f_photo_hint">صورة واضحة من مكان المشكلة (حد أقصى 8 ميجا).</div>
-      </div>
 
-      <div class="field">
-        <label for="category" data-i18n="f_cat">نوع المشكلة (اختياري)</label>
-        <select id="category" name="category_hint">
-          <option value="" data-i18n="f_cat_auto">سيبها للذكاء الاصطناعي</option>
-        </select>
-      </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="description" data-i18n="f_desc">الوصف</label>
+          <textarea id="description" maxlength="600" data-i18n-ph="f_desc_ph" placeholder="مثال: حفرة كبيرة في نص الشارع عند مدخل المدرسة، فيها مياه راكدة."></textarea>
+          <div class="hint" id="descCount">0 / 600</div>
+        </div>
 
-      <div class="field">
-        <label for="description" data-i18n="f_desc">الوصف</label>
-        <textarea id="description" name="description" required minlength="10"
-          data-i18n-ph="f_desc_ph" placeholder="مثال: حفرة كبيرة في نص الشارع عند مدخل المدرسة، فيها مياه راكدة."></textarea>
-      </div>
+        <div class="field" style="margin:14px 0 0">
+          <label for="category" data-i18n="f_cat">نوع المشكلة (اختياري)</label>
+          <select id="category"><option value="" data-i18n="f_cat_auto">سيبها للذكاء الاصطناعي</option></select>
+        </div>
+      </section>
 
-      <div class="field">
+      <section class="card pad" style="margin-bottom:16px">
+        <div class="step-head"><span class="n">2</span><h3 data-i18n="step2">المكان</h3></div>
         <label data-i18n="f_loc">مكان المشكلة</label>
+        <div class="hint" style="margin:0 0 8px" data-i18n="f_loc_hint">اضغط على الخريطة أو استخدم موقعك الحالي.</div>
         <div id="map"></div>
-        <div class="row" style="margin-top:8px">
+        <div class="row" style="justify-content:space-between;margin-top:10px">
+          <span class="mono muted" id="coords">—</span>
           <button type="button" class="btn ghost sm" id="geoBtn" data-i18n="f_use_loc">استخدم موقعي</button>
-          <span class="small muted mono" id="coords">—</span>
         </div>
-        <div class="hint" data-i18n="f_loc_hint">اضغط على الخريطة أو استخدم موقعك الحالي.</div>
-      </div>
-
-      <div class="field">
-        <label for="address" data-i18n="f_addr">العنوان أو علامة مميزة (اختياري)</label>
-        <input id="address" name="address" data-i18n-ph="f_addr_ph" placeholder="مثال: شارع طه حسين، أمام مسجد النور">
-      </div>
-
-      <div class="grid g2">
-        <div class="field">
-          <label for="citizen_name" data-i18n="f_name">الاسم (اختياري)</label>
-          <input id="citizen_name" name="citizen_name" autocomplete="name">
+        <div class="field" style="margin:16px 0 0">
+          <label for="address" data-i18n="f_addr">العنوان أو علامة مميزة (اختياري)</label>
+          <input id="address" maxlength="160" data-i18n-ph="f_addr_ph" placeholder="مثال: شارع طه حسين، أمام مسجد النور">
         </div>
-        <div class="field">
-          <label for="citizen_phone" data-i18n="f_phone">رقم الموبايل (اختياري)</label>
-          <input id="citizen_phone" name="citizen_phone" inputmode="tel" autocomplete="tel">
-        </div>
-      </div>
+      </section>
 
-      <div class="row" style="justify-content:space-between;margin-top:6px">
-        <span class="small muted" data-i18n="f_consent">بإرسال البلاغ أنت موافق إن البيانات تروح للإدارة المسؤولة.</span>
-        <button class="btn" type="submit" id="submitBtn" data-i18n="f_submit">أرسل البلاغ</button>
-      </div>
+      <section class="card pad" style="margin-bottom:16px">
+        <div class="step-head"><span class="n">3</span><h3 data-i18n="step3">بياناتك</h3></div>
+        <div class="grid g2">
+          <div class="field">
+            <label for="citizen_name" data-i18n="f_name">الاسم (اختياري)</label>
+            <input id="citizen_name" maxlength="80" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="citizen_phone" data-i18n="f_phone">رقم الموبايل (اختياري)</label>
+            <input id="citizen_phone" maxlength="20" inputmode="tel" autocomplete="tel">
+            <div class="hint" data-i18n="f_phone_hint">آخر ٤ أرقام منه بتستخدمها لمتابعة البلاغ.</div>
+          </div>
+        </div>
+        <p class="tiny muted" data-i18n="f_consent">بإرسال البلاغ أنت موافق إن البيانات تروح للإدارة المسؤولة.</p>
+        <button class="btn lg" id="submitBtn" type="submit" style="width:100%" data-i18n="f_submit">أرسل البلاغ</button>
+      </section>
     </form>
   </div>
 
   <div id="resultWrap" class="hidden">
-    <h1 data-i18n="res_title">تم استلام بلاغك</h1>
-    <div class="card pad" style="margin-top:16px">
-      <div class="grid g2">
-        <div class="stat"><div class="k" data-i18n="res_ref">رقم المتابعة</div><div class="v mono" id="rRef">—</div></div>
-        <div class="stat"><div class="k" data-i18n="res_prio">الأولوية</div><div class="v"><span class="chip" id="rBand">—</span></div></div>
-        <div class="stat"><div class="k" data-i18n="res_cat">التصنيف</div><div class="v" style="font-size:1.15rem" id="rCat">—</div>
-          <div class="small muted" id="rConf"></div></div>
-        <div class="stat"><div class="k" data-i18n="res_dept">الإدارة المسؤولة</div><div class="v" style="font-size:1.15rem" id="rDept">—</div></div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="result-hero">
+        <div class="tick">✓</div>
+        <h1 style="margin:0 0 4px" data-i18n="res_title">تم استلام بلاغك</h1>
+        <p class="muted small" style="margin-bottom:16px" data-i18n="live_note">—</p>
+        <div class="ref-box"><span id="rRef">—</span>
+          <button class="btn quiet sm" id="copyRef" type="button" data-i18n="copy_ref">انسخ رقم المتابعة</button>
+        </div>
+        <div class="row" style="justify-content:center;margin-top:16px">
+          <a class="btn ghost sm" id="trackLink" href="./track.html" data-i18n="track_link">متابعة البلاغ</a>
+          <a class="btn ghost sm" href="./report.html" data-i18n="res_again">بلاغ تاني</a>
+        </div>
       </div>
-      <div id="rSummary" class="small" style="margin-top:6px"></div>
-      <div id="rDup" class="small muted" style="margin-top:6px"></div>
-      <div id="rWhy" style="margin-top:16px"></div>
-      <div class="row" style="margin-top:18px">
-        <a class="btn ghost" href="./report.html" data-i18n="res_again">بلاغ تاني</a>
-        <a class="btn" href="./index.html" data-i18n="brand">سيفيك مايند</a>
+      <div class="pad" style="border-top:1px solid var(--line)">
+        <div class="grid g2">
+          <div>
+            <div class="small muted" data-i18n="res_cat">التصنيف</div>
+            <div class="row tight" style="margin-top:6px">
+              <span class="chip" id="rCat">—</span>
+              <span class="small muted" id="rConf">—</span>
+            </div>
+          </div>
+          <div>
+            <div class="small muted" data-i18n="res_prio">الأولوية</div>
+            <div class="row tight" style="margin-top:6px"><span class="chip" id="rBand">—</span><span id="rDup" class="small muted"></span></div>
+          </div>
+          <div>
+            <div class="small muted" data-i18n="res_dept">الإدارة المسؤولة</div>
+            <div style="margin-top:6px"><b id="rDept">—</b></div>
+          </div>
+          <div>
+            <div class="small muted" data-i18n="eta_label">مدة الاستجابة المعتمدة</div>
+            <div style="margin-top:6px"><b class="mono" id="rEta">—</b></div>
+          </div>
+        </div>
+        <div id="rSummary" class="note" style="margin-top:16px"></div>
       </div>
     </div>
+
+    <div class="card pad" style="margin-bottom:16px">
+      <h3 data-i18n="next_title">اللي جاي</h3>
+      <ul class="timeline" style="margin-top:14px">
+        <li data-i18n="next1">—</li>
+        <li data-i18n="next2">—</li>
+        <li data-i18n="next3">—</li>
+      </ul>
+    </div>
+
+    <div class="card pad" id="rWhyCard" style="margin-bottom:16px"></div>
   </div>
 </main>
 
-<script src="./assets/config.js?v=7"></script>
-<script src="./assets/common.js?v=8"></script>
-<script src="./assets/leaflet.js"></script>
-<script src="./assets/report.js?v=7"></script>
 <footer class="site">
-  <div class="wrap foot">
-    <div>
-      <div class="brand small-brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span data-i18n="brand">سيفيك مايند</span></div>
-      <p class="small muted" data-i18n="foot_desc">منصة بلاغات مدينة المنيا. البلاغات تُصنّف وتُرتّب بالأولوية وتُوجّه للإدارة المختصة تلقائيًا.</p>
-    </div>
-    <div>
-      <p class="small"><b data-i18n="foot_privacy_t">الخصوصية</b></p>
-      <p class="small muted" data-i18n="foot_privacy">بيانات البلاغ (الصورة والموقع والوصف) تُستخدم لمعالجة البلاغ وتوجيهه للإدارة المختصة فقط، ولا تُنشر علنًا.</p>
-    </div>
-    <div>
-      <p class="small"><b data-i18n="foot_contact_t">تواصل</b></p>
-      <p class="small muted"><a href="./officials.html" data-i18n="foot_contact">متابعة البلاغ عبر لوحة المسؤولين</a></p>
-      <p class="small muted" data-i18n="foot_rights">© 2026 سيفيك مايند — المنيا</p>
-    </div>
-  </div>
+  <div class="wrap"><div class="legal" style="border:0;margin:0;padding:0">
+    <span data-i18n="foot_rights">© 2026 سيفيك مايند — المنيا</span>
+    <a href="./index.html" data-i18n="brand">سيفيك مايند</a>
+  </div></div>
 </footer>
 
+<script src="./assets/config.js?v=9"></script>
+<script src="./assets/leaflet.js?v=9"></script>
+<script src="./assets/common.js?v=9"></script>
+<script src="./assets/report.js?v=9"></script>
 </body>
 </html>
