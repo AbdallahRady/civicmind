@@ -38,14 +38,24 @@
 
         <div class="field">
           <label data-i18n="f_photo">صورة المشكلة</label>
-          <div class="photo-drop" id="photoDrop" role="button" tabindex="0" aria-label="photo">
+          <div class="photo-drop" id="photoDrop">
             <div id="photoPrompt">
-              <div class="small" style="font-weight:600" data-i18n="f_choose">اختار صورة أو صوّر</div>
-              <div class="hint" data-i18n="f_photo_hint">صورة واضحة من مكان المشكلة (حد أقصى 8 ميجا).</div>
+              <div class="photo-ic" aria-hidden="true">◉</div>
+              <div class="small" style="font-weight:600" data-i18n="f_choose">صوّر المشكلة من مكانها</div>
+              <div class="hint" data-i18n="f_photo_hint">صورة واضحة (حد أقصى 8 ميجا).</div>
             </div>
             <img id="photoPreview" class="hidden" alt="">
           </div>
-          <input type="file" id="photo" accept="image/*" capture="environment" class="hidden">
+          <div class="photo-actions">
+            <button class="btn" type="button" id="photoCameraBtn">
+              <span aria-hidden="true">◎</span> <span data-i18n="f_take_photo">افتح الكاميرا وصوّر</span>
+            </button>
+            <button class="btn ghost" type="button" id="photoFileBtn">
+              <span aria-hidden="true">⇧</span> <span data-i18n="f_choose_file">اختار من الملفات</span>
+            </button>
+          </div>
+          <input type="file" id="photoCamera" accept="image/*" capture="environment" class="hidden">
+          <input type="file" id="photoFiles" accept="image/*" class="hidden">
         </div>
 
         <div class="field" style="margin-bottom:0">
@@ -89,7 +99,12 @@
           </div>
         </div>
         <p class="tiny muted" data-i18n="f_consent">بإرسال البلاغ أنت موافق إن البيانات تروح للإدارة المسؤولة.</p>
-        <button class="btn lg" id="submitBtn" type="submit" style="width:100%" data-i18n="f_submit">أرسل البلاغ</button>
+        <div class="submit-block">
+          <div class="submit-hint" data-i18n="f_submit_hint">دقيقة واحدة، والبلاغ يوصل للإدارة المسؤولة برقم متابعة.</div>
+          <button class="btn lg submit-cta" id="submitBtn" type="submit">
+            <span data-i18n="f_submit">أرسل البلاغ</span> <span aria-hidden="true">←</span>
+          </button>
+        </div>
       </section>
     </form>
   </div>
