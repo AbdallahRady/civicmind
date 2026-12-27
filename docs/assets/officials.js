@@ -235,36 +235,46 @@ function photoUrl(path) {
   return path ? `${CFG.SUPABASE_URL}/storage/v1/object/public/report-photos/${path}` : "";
 }
 
+const CAT_GLYPH = { garbage: "▤", water: "≈", pothole: "▭", lighting: "◍", safety: "!", sidewalk: "⇥", traffic: "⇧", tree: "♣", other: "•" };
+
 function card(r) {
-  const img = r.photo_path
-    ? `<img src="${photoUrl(r.photo_path)}" alt="" loading="lazy">`
-    : `<div style="width:132px;height:104px;border-radius:10px;background:#eceae4"></div>`;
-  const summary = r.ai ? (CM.lang === "ar" ? r.ai.summary_ar : (r.ai.summary_en || r.ai.summary_ar)) : "";
-  const dupeRef = r.duplicate_of ? (state.rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
+  const dept = state.depts[r.department_slug] || {};
   const late = isOverdue(r);
-  return `<article class="report-card" data-id="${r.id}" tabindex="0">
-    ${img}
-    <div style="min-width:0">
-      <div class="row" style="justify-content:space-between;gap:8px">
-        <div class="row tight">
-          <b class="mono">${CM.esc(r.reference)}</b>
-          <span class="chip band-${r.priority_band || "low"}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</span>
-          <span class="chip">${CM.esc(CM.catLabel(r.category_slug))}${r.category_confidence != null ? " · " + Math.round(r.category_confidence * 100) + "%" : ""}</span>
-          ${dupeRef ? `<span class="chip">${CM.t("dupe_of")} ${CM.esc(dupeRef)}</span>` : ""}
-          ${late ? `<span class="chip band-critical">${CM.t("k_overdue")}</span>` : ""}
-        </div>
-        <span class="small muted" style="white-space:nowrap">${CM.date(r.created_at)}</span>
+  const sla = slaOf(r.department_slug);
+  const ageH = hoursOpen(r);
+  const pct = Math.max(4, Math.min(100, Math.round((ageH / sla) * 100)));
+  const dupeRef = r.duplicate_of ? (state.rows.find((x) => x.id === r.duplicate_of) || {}).reference : null;
+  const nearby = (r.priority_breakdown && r.priority_breakdown.nearby_report_count) || 0;
+  const glyph = CAT_GLYPH[r.category_slug] || "•";
+  const media = r.photo_path
+    ? `<img class="rc-photo" src="${photoUrl(r.photo_path)}" alt="" loading="lazy">`
+    : `<span class="rc-photo rc-noimg" aria-hidden="true">${glyph}</span>`;
+  return `<article class="rcard edge-${r.priority_band || "low"}" data-id="${r.id}" tabindex="0">
+    <div class="rc-media">
+      ${media}
+      <span class="rc-status status-${r.status}">${CM.statusLabel(r.status)}</span>
+      ${late ? `<span class="rc-late">${CM.t("late_by")} ${CM.hours(ageH - sla)}</span>` : ""}
+    </div>
+    <div class="rc-body">
+      <div class="rc-top">
+        <span class="rc-cat"><i aria-hidden="true">${glyph}</i>${CM.esc(CM.catLabel(r.category_slug))}</span>
+        <b class="mono rc-ref">${CM.esc(r.reference)}</b>
       </div>
-      <p class="small" style="margin:8px 0 6px">${CM.esc((r.description || "").slice(0, 220))}</p>
-      ${summary ? `<p class="small muted" style="margin:0 0 6px"><b>${CM.t("res_summary")}:</b> ${CM.esc(summary)}</p>` : ""}
-      <div class="row" style="justify-content:space-between;margin-top:8px">
-        <div class="row tight">
-          <span class="chip status-${r.status}">${CM.statusLabel(r.status)}</span>
-          <span class="chip">${CM.esc(CM.deptLabel(r.department_slug, (state.depts[r.department_slug] || {}).name_ar, (state.depts[r.department_slug] || {}).name_en))}</span>
-        </div>
-        <button class="btn ghost sm" data-open="${r.id}" type="button">${CM.t("details")}</button>
+      <p class="rc-desc">${CM.esc((r.description || "").slice(0, 190))}</p>
+      <div class="rc-where" dir="auto">${r.address ? `<i aria-hidden="true">◉</i>${CM.esc(r.address)}` : `<span class="muted">${CM.t("no_address")}</span>`}</div>
+      <div class="rc-meta">
+        <span class="chip band-${r.priority_band || "low"}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</span>
+        <span class="chip">${CM.esc(CM.deptLabel(r.department_slug, dept.name_ar, dept.name_en))}</span>
+        ${nearby > 1 ? `<span class="chip">${CM.num(nearby)} ${CM.t("nearby")}</span>` : ""}
+        ${dupeRef ? `<span class="chip">${CM.t("dupe_of")} <span class="mono">${CM.esc(dupeRef)}</span></span>` : ""}
+      </div>
+      <div class="rc-sla">
+        <span class="rc-track"><span class="rc-fill${late ? " late" : ""}" style="width:${pct}%"></span></span>
+        <span class="rc-sla-text${late ? " late" : ""}">${late ? `${CM.t("late_by")} ${CM.hours(ageH - sla)}` : `${CM.hours(sla - ageH)} ${CM.t("sla_left")}`}</span>
+        <span class="rc-date">${CM.date(r.created_at)}</span>
       </div>
     </div>
+    <button class="btn ghost sm rc-open" data-open="${r.id}" type="button">${CM.t("details")}</button>
   </article>`;
 }
 
@@ -278,8 +288,12 @@ function renderQueue() {
 }
 
 $("list").addEventListener("click", (e) => {
-  const t = e.target.closest("[data-open]");
-  if (t) { const r = state.rows.find((x) => x.id === t.dataset.open); if (r) openDrawer(r); }
+  const btn = e.target.closest("[data-open]");
+  const host = btn || e.target.closest("[data-id]");
+  if (!host) return;
+  const id = btn ? btn.dataset.open : host.dataset.id;
+  const r = state.rows.find((x) => x.id === id);
+  if (r) openDrawer(r);
 });
 $("list").addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
