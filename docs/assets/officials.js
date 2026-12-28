@@ -627,14 +627,19 @@ function renderBriefing(out) {
     (out.created_at ? CM.date(out.created_at) : "");
 
   $("briefBody").innerHTML = `
-    <h4 dir="auto">${CM.esc(b.headline || "")}</h4>
-    <p class="small" style="margin:0" dir="auto">${CM.esc(b.summary || "")}</p>
-    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li dir="auto">${CM.esc(a)}</li>`).join("")}</ul>` : ""}
+    <h4 dir="auto">${bidiRefs(CM.esc(b.headline || ""))}</h4>
+    <p class="small" style="margin:0" dir="auto">${bidiRefs(CM.esc(b.summary || ""))}</p>
+    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li dir="auto">${bidiRefs(CM.esc(a))}</li>`).join("")}</ul>` : ""}
     ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
 }
 
 /* ---------------------------------------------------------------- assistant */
 const CHAT = { messages: [], lastRefs: [], busy: false, starters: [], all: [], scope: null, loaded: false };
+
+/* keep MIN-…-… tokens intact inside Arabic sentences (no mid-token line breaks, no flipped order) */
+function bidiRefs(html) {
+  return String(html).replace(/(MIN-\d{4}-\d{5})/g, '<bdi class="rt">$1</bdi>');
+}
 
 function chatKey() { return "cm_chat_" + ((state.me && (state.me.email || state.me.role)) || "anon"); }
 function chatLoad() {
