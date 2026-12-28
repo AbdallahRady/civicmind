@@ -12,8 +12,8 @@
     $("liveStamp").textContent = CM.day(stats.generated_at);
     const cats = (stats.top_categories || []).filter((c) => c.slug);
     $("topCats").innerHTML = cats.length
-      ? cats.map((c) => `<span class="chip">${CM.esc(CM.catLabel(c.slug))} · ${CM.num(c.n)}</span>`).join("")
-      : `<span class="chip">—</span>`;
+      ? cats.map((c) => `<span class="catrow"><span>${CM.esc(CM.catLabel(c.slug))}</span><b>${CM.num(c.n)}</b></span>`).join("")
+      : `<span class="catrow"><span>—</span><b>—</b></span>`;
   }
 
   function renderDepts() {
@@ -26,8 +26,8 @@
     body.innerHTML = rows.map((d) => `<tr>
       <td><b>${CM.esc(CM.deptLabel(d.slug, d.name_ar, d.name_en))}</b></td>
       <td class="mono">${CM.num(d.sla_hours)} ${CM.lang === "ar" ? "ساعة" : "h"}</td>
-      <td class="mono">${CM.num(d.total)}</td>
       <td class="mono">${CM.num(d.open)}</td>
+      <td class="mono">${CM.num(d.total)}</td>
     </tr>`).join("");
   }
 
@@ -38,7 +38,7 @@
       renderDepts();
     } catch (err) {
       $("sTotal").textContent = "—";
-      $("topCats").innerHTML = `<span class="chip">—</span>`;
+      $("topCats").innerHTML = `<span class="catrow"><span>—</span><b>—</b></span>`;
       $("deptRows").innerHTML = `<tr><td colspan="4" class="muted small">—</td></tr>`;
     }
   }
