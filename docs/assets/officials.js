@@ -861,7 +861,17 @@ function chatLocalise() {
   renderStarters();
 }
 
-async function chatInit() {
+function chatUnavailable() {
+  // A failed first call must not take the assistant away: show the real state and a retry.
+  const ar = CM.lang === "ar";
+  $("chatBody").innerHTML = `<div class="chat-fail">
+    <p>${ar ? "تعذّر الوصول للمساعد دلوقتي — الاتصال بالخدمة ما رجعش. البلاغات شغالة عادي." : "The assistant could not be reached just now. The reports queue is unaffected."}</p>
+    <button type="button" class="btn sec sm" data-act="retry">${ar ? "جرّب تاني" : "Try again"}</button>
+  </div>`;
+  renderStarters();
+}
+
+async function chatInit(attempt) {
   chatLoad();
   chatRender();
   if (CHAT.loaded) return;
@@ -873,10 +883,8 @@ async function chatInit() {
     chatLocalise();
     document.addEventListener("cm:lang", chatLocalise);
   } catch (err) {
-    // No assistant for this project: keep the tab out of the way rather than showing a dead box.
-    const tab = document.querySelector('.tab[data-tab="assistant"]');
-    if (tab) tab.classList.add("hidden");
-    if (state.tab === "assistant") selectTab("queue");
+    if (!attempt) { setTimeout(() => chatInit(1), 1400); return; }
+    chatUnavailable();
   }
 }
 
@@ -888,6 +896,7 @@ document.addEventListener("click", (e) => {
   else if (act === "cancel") { e.preventDefault(); CHAT.pending = null; chatRender(); }
   else if (act === "undo") { e.preventDefault(); chatUndo(); }
   else if (act === "open") { e.preventDefault(); const row = state.rows.find((x) => x.id === b.getAttribute("data-id")); if (row) openDrawer(row); }
+  else if (act === "retry") { e.preventDefault(); $("chatBody").innerHTML = ""; chatInit(1); }
 });
 
 function chatReset() {
