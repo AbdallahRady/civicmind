@@ -658,3 +658,13 @@ label{font-size:var(--t-14);font-weight:600;color:var(--ink-2)}
   header.site .btn.sm{--btn-h:38px;padding:0 14px;font-size:var(--t-14)}
   .wrap{padding:0 16px}
 }
+
+/* ---- assistant action cards ---- */
+.act-card{margin:10px 0 4px;border:1px solid var(--brand-line);background:#fff;border-radius:var(--r);
+  padding:14px 16px;box-shadow:var(--shadow-sm)}
+.act-card .act-h{font-size:var(--t-13);font-weight:700;color:var(--brand-dark);margin-bottom:8px}
+.act-card.done{border-color:var(--line);background:#fbfdfc}
+.act-card.done .act-h{color:var(--ink-2)}
+.act-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.act-list li{font-size:var(--t-13);color:var(--ink-2);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.act-list a{font-size:var(--t-12);font-weight:600}
