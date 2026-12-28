@@ -596,12 +596,12 @@ async function loadBriefing(refresh) {
     const out = await aiCall({ action: "briefing", refresh: !!refresh });
     renderBriefing(out);
   } catch (err) {
-    // The analyst function is not deployed for this project: hide the panel rather
-    // than show a dead box to an official.
-    const card = document.querySelector(".ai-card");
-    if (card) card.classList.add("hidden");
-    const assistantTab = document.querySelector('.tab[data-tab="assistant"]');
-    if (assistantTab) assistantTab.classList.add("hidden");
+    // The brief is a convenience, not the page: say it plainly and keep the assistant,
+    // which is a separate service and usually still works.
+    const ar = CM.lang === "ar";
+    body.innerHTML = `<div class="chat-fail"><p>${ar
+      ? "الموجز مش متاح دلوقتي. الأرقام فوق محدّثة من سجل البلاغات، والطابور شغال عادي."
+      : "The brief is unavailable right now. The numbers above come straight from the report log, and the queue is unaffected."}</p></div>`;
   }
 }
 
