@@ -161,7 +161,6 @@ async function loadReports() {
     .limit(500);
   if (error) { CM.toast(error.message, true); return; }
   state.rows = data || [];
-  $("lastLoad").textContent = CM.date(new Date().toISOString());
   renderAll();
 }
 
@@ -188,6 +187,8 @@ function metrics() {
 }
 
 function renderAll() {
+  const stamp = $("lastLoad");
+  if (stamp) stamp.textContent = CM.date(new Date().toISOString());
   renderKpis();
   renderQueue();
   if (state.tab === "map") renderMap();
