@@ -300,6 +300,27 @@ $("list").addEventListener("keydown", (e) => {
 });
 
 /* ---------------------------------------------------------------- drawer */
+/* Arabic counts need the right plural form; "3 بلاغ" and "3 يوم" read as machine output. */
+function arPlural(n, forms) {
+  const x = Math.abs(Number(n) || 0);
+  if (x === 1) return forms.one;
+  if (x === 2) return forms.two;
+  if (x >= 3 && x <= 10) return forms.few;
+  return forms.many;
+}
+function openFor(hours) {
+  if (hours == null || isNaN(Number(hours))) return "—";
+  const h = Number(hours);
+  if (CM.lang !== "ar") return CM.hours(h);
+  if (h < 1) return "أقل من ساعة";
+  if (h < 24) {
+    const n = Math.round(h);
+    return `${n} ${arPlural(n, { one: "ساعة", two: "ساعتين", few: "ساعات", many: "ساعة" })}`;
+  }
+  const d = Math.round(h / 24);
+  return `${d} ${arPlural(d, { one: "يوم", two: "يومين", few: "أيام", many: "يوم" })}`;
+}
+
 function breakdownHtml(b, r) {
   const names = { severity: ["الخطورة", "Severity"], frequency: ["التكرار", "Frequency"],
                   affected_area: ["المساحة", "Area"], time: ["الحداثة", "Recency"] };
@@ -313,7 +334,7 @@ function breakdownHtml(b, r) {
   const reasonFor = (k, c) => {
     if (!ar) return c.reason || "";
     if (k === "severity") return sev != null ? `خطورة النوع من قراءة الصورة: ${sev} من 5` : "خطورة النوع من قراءة الصورة";
-    if (k === "frequency") return `${nearby} بلاغ في نطاق 300 متر خلال 30 يوم`;
+    if (k === "frequency") return `${nearby} ${arPlural(nearby, { one: "بلاغ", two: "بلاغين", few: "بلاغات", many: "بلاغ" })} في نطاق 300 متر خلال 30 يوم`;
     if (k === "affected_area") return area != null ? `المساحة المقدّرة ${area} م² (الحد الأقصى 1500 م²)` : "المساحة المقدّرة من البلاغ";
     if (k === "time") return "تناقص الحداثة بعد 45 يوم";
     return "";
@@ -362,8 +383,13 @@ const EVENT_LABEL = {
   status_changed: ["تغيير حالة", "Status changed"],
   duplicate_linked: ["ربط ببلاغ سابق", "Duplicate linked"],
   reanalysed: ["إعادة تحليل", "Re-analysis"],
-  analysis_failed: ["فشل التحليل", "Analysis failed"]
+  analysis_failed: ["فشل التحليل", "Analysis failed"],
+  track_ok: ["متابعة برقم البلاغ", "Looked up by reference"],
+  track_fail: ["محاولة متابعة برقم غير صحيح", "Failed lookup by reference"],
+  track_locked: ["محاولة متابعة بدون تحقق", "Lookup blocked, verification missing"],
+  reclassified: ["إعادة تصنيف", "Reclassified"]
 };
+const EVENT_UNKNOWN = ["تحديث على البلاغ", "Update on the report"];
 
 async function openDrawer(r, keepScroll) {
   state.current = r;
@@ -390,7 +416,7 @@ async function openDrawer(r, keepScroll) {
       <div class="small muted">${CM.esc(r.address || "—")} · <span class="mono">${Number(r.lat).toFixed(4)}, ${Number(r.lng).toFixed(4)}</span></div>
       <div class="small muted" style="margin-top:6px">${CM.t("res_dept")}: <b>${CM.esc(CM.deptLabel(r.department_slug, dept.name_ar, dept.name_en))}</b>
         · ${CM.t("track_eta")}: ${CM.num(slaOf(r.department_slug))} ${CM.lang === "ar" ? "ساعة" : "h"}
-        · ${CM.lang === "ar" ? "مفتوح من" : "open for"} ${CM.hours(hoursOpen(r))}</div>
+        · ${CM.lang === "ar" ? "مفتوح من" : "open for"} ${openFor(hoursOpen(r))}</div>
       <div class="row" style="margin-top:14px;gap:8px">
         <label class="small" style="margin:0;align-self:center" for="dStatus">${CM.t("d_status")}</label>
         <select id="dStatus" style="width:auto;padding:7px 11px">
@@ -448,7 +474,7 @@ async function loadEvents(r) {
   if (error || !data) { el.innerHTML = `<li class="muted small">—</li>`; return; }
   const i = CM.lang === "ar" ? 0 : 1;
   el.innerHTML = data.map((e) => {
-    const lab = EVENT_LABEL[e.kind] || [e.kind, e.kind];
+    const lab = EVENT_LABEL[e.kind] || EVENT_UNKNOWN;
     let extra = "";
     const d = e.detail || {};
     if (e.kind === "status_changed") {
