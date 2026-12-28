@@ -820,3 +820,16 @@ td.mono{font-variant-numeric:tabular-nums}
   .foot-grid{grid-template-columns:1fr}
   .foot-base{flex-direction:column;gap:6px}
 }
+
+/* v7.1 — hero rhythm */
+.hero2{padding:44px 20px 40px;gap:52px;grid-template-columns:1.5fr .9fr}
+.hero2 h1{font-size:clamp(1.9rem,3.5vw,2.7rem);line-height:1.36;max-width:22ch;margin-bottom:16px}
+.hero2 .lead{max-width:50ch;margin-bottom:22px;font-size:1.02rem}
+.hero-facts{margin-top:22px;padding-top:16px;gap:18px}
+.record{padding-inline-start:24px}
+.record-nums dd{font-size:1.65rem}
+.band{padding:40px 20px}
+@media(max-width:980px){
+  .hero2{padding:32px 20px 28px;gap:26px}
+  .band{padding:30px 20px}
+}
