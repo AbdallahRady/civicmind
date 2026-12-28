@@ -916,3 +916,10 @@ td.mono{font-variant-numeric:tabular-nums}
   .q-side .btn{margin-inline-start:auto;margin-top:0}
   .q-main{padding:14px 16px}
 }
+
+/* v8.1 — bidi-correct Arabic data inside the LTR admin shell */
+.q-desc,.q-where{unicode-bidi:plaintext;text-align:start}
+.q-desc{color:var(--ink-2)}
+.ai-card .ai-body ul{list-style:none;padding:0;margin:0}
+.ai-card .ai-body li{position:relative;padding-inline-start:18px;margin-bottom:10px}
+.ai-card .ai-body li:before{content:"";position:absolute;inset-inline-start:0;top:.62em;width:8px;height:1px;background:var(--muted-2)}
