@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=28">
+<link rel="stylesheet" href="./assets/app.css?v=30">
 </head>
 <body>
 <header class="site">
@@ -27,8 +27,8 @@
 </header>
 
 <main class="wrap-narrow" style="padding-top:30px">
-  <h1 style="margin-bottom:6px" data-i18n="track_title">متابعة بلاغ</h1>
-  <p class="muted" data-i18n="track_lead">اكتب رقم المتابعة اللي وصلك بعد الإرسال.</p>
+  <h1 style="margin-bottom:8px" data-i18n="track_title">متابعة بلاغ</h1>
+  <p class="lead-sm" data-i18n="track_lead">اكتب رقم المتابعة اللي وصلك بعد الإرسال، وهتشوف حالة البلاغ ومراحله ومدة الاستجابة المعتمدة.</p>
 
   <form id="trackForm" class="card pad" style="margin-top:20px">
     <div class="grid g2">
@@ -46,6 +46,14 @@
   </form>
 
   <div id="trackOut" style="margin-top:18px"></div>
+
+  <aside class="help-strip" style="margin-top:26px">
+    <div>
+      <h2 data-i18n="tr_help_t">مش معاك رقم المتابعة؟</h2>
+      <p data-i18n="tr_help_d">كلّم إدارة خدمة المواطنين بالديوان العام واذكر رقم الموبايل اللي استخدمته وقت البلاغ، وهم يوصلوا للملف. المواعيد: الأحد إلى الخميس، ٩ صباحًا – ٣ عصرًا.</p>
+    </div>
+    <a class="btn ghost" href="./report.html" data-i18n="nav_report">بلّغ عن مشكلة</a>
+  </aside>
 </main>
 
 <footer class="site">
