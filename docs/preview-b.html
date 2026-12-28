@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المنيا — منصة بلاغات المدينة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0c1f1b; --ink-2:#28403a; --muted:#657a73; --line:#e3eae6;
+    --brand:#0f7a63; --brand-2:#0a5c4a; --mint:#eaf7f2; --mint-2:#d3ede4;
+    --bg:#fbfdfc; --sun:#f6c65b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,sans-serif;
+    font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  header{position:sticky;top:0;z-index:20;background:rgba(251,253,252,.9);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:14px;height:74px}
+  .logo{display:flex;align-items:center;gap:11px}
+  .logo i{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--brand),#12a184);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;font-style:normal}
+  .logo b{font-size:16.5px;font-weight:700;line-height:1.25;display:block}
+  .logo span{font-size:12px;color:var(--muted);display:block}
+  .sp{flex:1}
+  nav{display:flex;gap:26px;font-size:14.5px;font-weight:600;color:var(--ink-2)}
+  nav a:hover{color:var(--brand)}
+  .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--mint-2);background:var(--mint);
+    color:var(--brand-2);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;
+    border-radius:12px;font:inherit;font-size:15px;font-weight:700;border:1px solid transparent;
+    background:var(--brand);color:#fff;cursor:pointer;transition:background .16s,box-shadow .16s}
+  .btn:hover{background:var(--brand-2);box-shadow:0 8px 20px rgba(15,122,99,.18)}
+  .btn.ghost{background:#fff;color:var(--brand-2);border-color:var(--line)}
+  .btn.ghost:hover{background:var(--mint);border-color:var(--mint-2);box-shadow:none}
+  .hero{padding:64px 0 40px;position:relative;overflow:hidden}
+  .hero:before{content:"";position:absolute;inset:-30% -10% auto auto;width:620px;height:620px;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(18,161,132,.14),transparent 72%)}
+  .hero-in{display:grid;grid-template-columns:1.05fr .95fr;gap:52px;align-items:center;position:relative}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--brand-2);
+    background:var(--mint);border:1px solid var(--mint-2);border-radius:999px;padding:6px 14px;margin-bottom:18px}
+  h1{font-size:clamp(2rem,3.6vw,2.9rem);line-height:1.42;font-weight:800;margin:0 0 16px;letter-spacing:-.005em}
+  h1 em{font-style:normal;color:var(--brand)}
+  .lead{font-size:1.05rem;color:var(--muted);margin:0 0 26px;max-width:46ch}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  .trust{display:flex;gap:18px;margin-top:22px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .trust b{color:var(--ink);font-weight:700}
+  /* product panel */
+  .panel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;
+    box-shadow:0 24px 60px rgba(12,31,27,.10)}
+  .panel .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .panel .ph b{font-size:13.5px;font-weight:700;color:var(--ink-2)}
+  .dot-live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--brand-2);font-weight:600}
+  .dot-live i{width:7px;height:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.14)}
+  .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#f7fbf9;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat b{display:block;font-size:1.75rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12.5px;color:var(--muted);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{font-size:12.5px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--ink-2)}
+  .chip.hot{background:#fff5f5;border-color:#f6d4d4;color:#a8231b}
+  section{padding:56px 0}
+  .head{max-width:60ch;margin-bottom:28px}
+  .head h2{font-size:clamp(1.4rem,2.4vw,1.85rem);font-weight:800;margin:0 0 8px;line-height:1.4}
+  .head p{margin:0;color:var(--muted);font-size:.98rem}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;transition:transform .18s,box-shadow .18s}
+  .card:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(12,31,27,.08)}
+  .card .n{width:34px;height:34px;border-radius:11px;background:var(--mint);color:var(--brand-2);
+    display:grid;place-items:center;font-weight:800;font-size:14px;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:16px;font-weight:700}
+  .card p{margin:0;font-size:14px;color:var(--muted);line-height:1.75}
+  .feature-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .feat{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+  .feat .ic{flex:0 0 42px;height:42px;border-radius:12px;background:var(--mint);color:var(--brand-2);
+    display:grid;place-items:center;font-weight:800;font-size:15px}
+  .feat h3{margin:0 0 4px;font-size:15.5px;font-weight:700}
+  .feat p{margin:0;font-size:13.8px;color:var(--muted);line-height:1.7}
+  .table-card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:14px 18px;text-align:start;font-size:14.2px;border-bottom:1px solid var(--line)}
+  th{background:#f7fbf9;font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+  tbody tr:last-child td{border-bottom:0}
+  td.n{font-weight:700;font-variant-numeric:tabular-nums}
+  .cta{background:linear-gradient(135deg,var(--brand),#12a184);border-radius:26px;padding:44px;color:#fff;
+    display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:56px}
+  .cta h2{margin:0 0 6px;font-size:1.6rem;font-weight:800}
+  .cta p{margin:0;color:rgba(255,255,255,.86);font-size:.95rem}
+  .cta .btn{background:#fff;color:var(--brand-2)}
+  .cta .btn:hover{background:#eaf7f2;box-shadow:none}
+  footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
+  footer .in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  @media(max-width:940px){
+    nav{display:none}
+    .hero-in{grid-template-columns:1fr;gap:30px}
+    .hero{padding:36px 0 24px}
+    .cards{grid-template-columns:1fr 1fr}
+    .feature-row{grid-template-columns:1fr}
+    section{padding:40px 0}
+    .cta{padding:28px}
+  }
+  @media(max-width:560px){
+    h1{font-size:1.75rem;line-height:1.5}
+    .cards{grid-template-columns:1fr}
+    .grid4{gap:8px}
+    .stat b{font-size:1.45rem}
+    .logo span{display:none}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="#"><i>م</i><span><b>بلاغات المنيا</b><span>منصة مدينة المنيا</span></span></a>
+  <span class="sp"></span>
+  <nav><a href="#">كيف تعمل</a><a href="#">الإدارات</a><a href="#">متابعة بلاغ</a><a href="#">دخول المسؤولين</a></nav>
+  <span class="pill">المنيا</span>
+  <a class="btn" href="#">قدّم بلاغ</a>
+</div></header>
+
+<div class="hero"><div class="wrap hero-in">
+  <div>
+    <span class="kicker"><span>●</span> خدمة بلاغات مدينة المنيا</span>
+    <h1>مشكلة في مدينتك؟ <em>صوّرها،</em> وبتوصل للإدارة المسؤولة في دقائق</h1>
+    <p class="lead">صورة وعلامة على الخريطة وسطرين وصف. النظام يصنّف البلاغ، ويحسب أولويته، ويوجّهه للإدارة المختصة برقم متابعة تقدر ترجع له في أي وقت.</p>
+    <div class="actions">
+      <a class="btn" href="#">قدّم بلاغ الآن</a>
+      <a class="btn ghost" href="#">متابعة بلاغ</a>
+    </div>
+    <div class="trust">
+      <span><b>بدون تسجيل</b> لتقديم البلاغ</span>
+      <span><b>رقم متابعة</b> لكل بلاغ</span>
+      <span><b>٢٤ ساعة</b> استقبال مستمر</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><b>أرقام حيّة من سجل البلاغات</b><span class="dot-live"><i></i> محدّثة الآن</span></div>
+    <div class="grid4">
+      <div class="stat"><b>19</b><span>بلاغ مسجّل</span></div>
+      <div class="stat"><b>18</b><span>قيد المعالجة</span></div>
+      <div class="stat"><b>1</b><span>تم حلها</span></div>
+      <div class="stat"><b>57.2</b><span>متوسط الحل (ساعة)</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip hot">تسريب مياه أو صرف · ٨</span>
+      <span class="chip">قمامة متراكمة · ٤</span>
+      <span class="chip">حفرة في الطريق · ٤</span>
+      <span class="chip">بلاغ آخر · ٣</span>
+    </div>
+  </div>
+</div></div>
+
+<div class="wrap"><section>
+  <div class="head"><h2>إزاي البلاغ بيتحرك</h2><p>أربع خطوات تلقائية تبدأ بعد ما تبعت البلاغ.</p></div>
+  <div class="cards">
+    <div class="card"><div class="n">١</div><h3>صوّر وحدّد المكان</h3><p>صورة من موبايلك وعلامة على الخريطة.</p></div>
+    <div class="card"><div class="n">٢</div><h3>تصنيف تلقائي</h3><p>النوع والخطورة من الصورة والوصف.</p></div>
+    <div class="card"><div class="n">٣</div><h3>أولوية محسوبة</h3><p>الخطورة والتكرار والمساحة والحداثة.</p></div>
+    <div class="card"><div class="n">٤</div><h3>توجيه للإدارة</h3><p>يوصل للمسؤول المختص برقم متابعة.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>النظام بيشتغل في كل بلاغ</h2><p>أربع خطوات بتتنفذ على كل بلاغ، وخطوة خامسة للمسؤولين.</p></div>
+  <div class="feature-row">
+    <div class="feat"><div class="ic">٠١</div><div><h3>قراءة الصورة</h3><p>النوع والخطورة بيتحددوا من الصورة نفسها، مش من الكلام بس.</p></div></div>
+    <div class="feat"><div class="ic">٠٢</div><div><h3>كشف التكرار</h3><p>كل بلاغ جديد بيتقارن بالبلاغات السابقة في نفس المنطقة.</p></div></div>
+    <div class="feat"><div class="ic">٠٣</div><div><h3>أولوية قابلة للتفسير</h3><p>كل بلاغ بيوري مساهمة كل عامل في الدرجة والسبب.</p></div></div>
+    <div class="feat"><div class="ic">٠٤</div><div><h3>مساعد للمسؤولين</h3><p>بيفهم السؤال بالعربي أو الإنجليزي ويرد من بيانات البلاغات.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>الإدارات ومدد الاستجابة</h2><p>كل نوع مشكلة بيتوجّه لإدارة، وكل إدارة ليها مدة استجابة معتمدة.</p></div>
+  <div class="table-card"><table>
+    <thead><tr><th>الإدارة</th><th>مدة الاستجابة</th><th>بلاغات مفتوحة</th><th>الإجمالي</th></tr></thead>
+    <tbody>
+      <tr><td>إدارة الطرق والكباري</td><td class="n">٤٨ ساعة</td><td class="n">٩</td><td class="n">١١</td></tr>
+      <tr><td>شركة المياه والصرف الصحي</td><td class="n">٢٤ ساعة</td><td class="n">٦</td><td class="n">٦</td></tr>
+      <tr><td>إدارة النظافة والتجميل</td><td class="n">٧٢ ساعة</td><td class="n">٣</td><td class="n">٤</td></tr>
+      <tr><td>إدارة الإنارة العامة</td><td class="n">٤٨ ساعة</td><td class="n">١</td><td class="n">١</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<div class="cta">
+  <div><h2>عندك مشكلة في الشارع؟</h2><p>دقيقة واحدة، وصورة من موبايلك تكفي.</p></div>
+  <a class="btn" href="#">قدّم بلاغ</a>
+</div>
+</div>
+
+<footer><div class="wrap in">
+  <span>© ٢٠٢٦ منصة بلاغات مدينة المنيا</span>
+  <span>الخصوصية · الشروط · تواصل</span>
+</div></footer>
+</body>
+</html>
