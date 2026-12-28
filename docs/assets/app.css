@@ -932,3 +932,20 @@ td.mono{font-variant-numeric:tabular-nums}
 /* v8.3 — reference tokens stay whole inside Arabic prose */
 .rt{unicode-bidi:isolate;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
   font-size:.94em;letter-spacing:.01em;direction:ltr}
+
+/* v9 — phone header: brand on one line, controls on row one, context on row two */
+@media(max-width:640px){
+  header.site .bar{flex-wrap:wrap;row-gap:7px;column-gap:8px;height:auto;padding:9px 0}
+  header.site .brand{gap:8px;min-width:0;flex:0 1 auto}
+  header.site .brandtext{min-width:0}
+  header.site .brandtext b{white-space:nowrap;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+  header.site .brandtext .tag{display:none}
+  header.site .spacer{display:none}
+  header.site .lang-toggle{margin-inline-start:auto;flex:0 0 auto}
+  header.site .lang-toggle button{font-size:.72rem;padding:3px 8px}
+  header.site #logoutBtn{flex:0 0 auto;padding:5px 10px;font-size:.78rem}
+  header.site .chip.city,header.site #scopeChip{order:5;flex:0 0 auto;background:transparent;border-color:transparent;
+    padding:0;font-size:.74rem;color:var(--muted);max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header.site .chip.city{color:var(--brand-dark);font-weight:600}
+  header.site #scopeChip{margin-inline-start:2px}
+}
