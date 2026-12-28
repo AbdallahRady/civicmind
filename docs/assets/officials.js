@@ -300,26 +300,58 @@ $("list").addEventListener("keydown", (e) => {
 });
 
 /* ---------------------------------------------------------------- drawer */
-function breakdownHtml(b) {
-  if (!b || !b.components) return "";
+function breakdownHtml(b, r) {
   const names = { severity: ["الخطورة", "Severity"], frequency: ["التكرار", "Frequency"],
                   affected_area: ["المساحة", "Area"], time: ["الحداثة", "Recency"] };
   const i = CM.lang === "ar" ? 0 : 1;
+  const ar = CM.lang === "ar";
+  const sev = r && r.severity != null ? Number(r.severity) : null;
+  const nearby = (b && b.nearby_report_count) || 0;
+  const area = r && r.affected_area_m2 != null ? Math.round(Number(r.affected_area_m2)) : null;
+  // The stored reasons are English strings written at submit time. Read them in English,
+  // and in Arabic rebuild the same facts from the numbers so nothing English reaches an official.
+  const reasonFor = (k, c) => {
+    if (!ar) return c.reason || "";
+    if (k === "severity") return sev != null ? `خطورة النوع من قراءة الصورة: ${sev} من 5` : "خطورة النوع من قراءة الصورة";
+    if (k === "frequency") return `${nearby} بلاغ في نطاق 300 متر خلال 30 يوم`;
+    if (k === "affected_area") return area != null ? `المساحة المقدّرة ${area} م² (الحد الأقصى 1500 م²)` : "المساحة المقدّرة من البلاغ";
+    if (k === "time") return "تناقص الحداثة بعد 45 يوم";
+    return "";
+  };
   return Object.entries(b.components).map(([k, c]) => {
     const n = names[k] || [k, k];
     const pct = Math.round((c.contribution || 0) * 100);
+    const reason = reasonFor(k, c);
     return `<div class="bar-row"><span>${n[i]}</span>
       <span class="bar-track"><span class="bar-fill" style="width:${Math.min(100, pct * 3)}%"></span></span>
       <span class="mono">${Number(c.value).toFixed(2)}</span></div>
-      ${c.reason ? `<div class="tiny muted" style="margin:-2px 0 6px 0">${CM.esc(c.reason)}</div>` : ""}`;
+      ${reason ? `<div class="tiny muted" style="margin:-2px 0 6px 0">${CM.esc(reason)}</div>` : ""}`;
   }).join("");
 }
 
 function engineLabel(ai) {
   const e = String((ai && ai.engine) || "");
-  if (e.indexOf("vision-model") === 0) return CM.lang === "ar" ? "تحليل تلقائي للصورة" : "Automatic photo analysis";
-  if (e.indexOf("rules") === 0) return CM.lang === "ar" ? "تصنيف احتياطي بالكلمات" : "Keyword fallback";
-  return e || "—";
+  const ar = CM.lang === "ar";
+  if (e.indexOf("vision-model") === 0) return ar ? "تحليل تلقائي للصورة" : "Automatic photo analysis";
+  if (e.indexOf("rules") === 0) return ar ? "تصنيف احتياطي بالكلمات" : "Keyword fallback";
+  if (e.indexOf("analysis-failed") === 0) return ar ? "تحليل لم يكتمل" : "Analysis did not finish";
+  if (!e) return "—";
+  // Anything else is a model identifier: name it by what it does, not by its slug.
+  return ar ? "نموذج تحليل الصور" : "Photo analysis model";
+}
+
+/* Actors are stored as machine ids ("ai", "citizen", "track:1.2.3.4", the official's email).
+   Show them as a person or a process, never as the raw id. */
+function actorLabel(a) {
+  const v = String(a || "");
+  const ar = CM.lang === "ar";
+  if (!v) return "—";
+  if (v === "ai" || v.indexOf("ai:") === 0) return ar ? "تحليل تلقائي" : "AI analysis";
+  if (v === "citizen") return ar ? "المواطن" : "Citizen";
+  if (v === "official") return ar ? "المسؤول" : "Official";
+  if (v.indexOf("system") === 0) return ar ? "النظام" : "System";
+  if (v.indexOf("track:") === 0) return ar ? "متابعة المواطن" : "Citizen tracking";
+  return v;
 }
 
 const EVENT_LABEL = {
@@ -382,7 +414,7 @@ async function openDrawer(r, keepScroll) {
 
     <div class="card pad" style="margin-top:14px">
       <h4>${CM.t("d_priority")}</h4>
-      <div style="margin-top:10px">${breakdownHtml(r.priority_breakdown)}</div>
+      <div style="margin-top:10px">${breakdownHtml(r.priority_breakdown, r)}</div>
       <div class="tiny muted" style="margin-top:8px">${CM.lang === "ar" ? "الدرجة = ٠٫٣٥ × الخطورة + ٠٫٢٥ × التكرار + ٠٫٢٠ × المساحة + ٠٫٢٠ × الحداثة = " : "Score = 0.35 × severity + 0.25 × frequency + 0.20 × area + 0.20 × recency = "}<b>${r.priority_breakdown && r.priority_breakdown.score != null ? r.priority_breakdown.score : "—"}</b></div>
     </div>
 
@@ -418,10 +450,23 @@ async function loadEvents(r) {
   el.innerHTML = data.map((e) => {
     const lab = EVENT_LABEL[e.kind] || [e.kind, e.kind];
     let extra = "";
-    if (e.kind === "status_changed" && e.detail && e.detail.status) extra = " → " + CM.statusLabel(e.detail.status);
-    if (e.kind === "routed" && e.detail && e.detail.department) extra = " → " + CM.esc(e.detail.department);
+    const d = e.detail || {};
+    if (e.kind === "status_changed") {
+      if (d.to) extra = " → " + CM.statusLabel(d.to);
+      else if (d.status) extra = " → " + CM.statusLabel(d.status);
+    }
+    if (e.kind === "routed") {
+      const slug = d.department || d.to || d.department_slug;
+      if (slug) {
+        const dp = state.depts[slug] || {};
+        extra = " → " + CM.esc(CM.deptLabel(slug, dp.name_ar, dp.name_en));
+      }
+    }
+    if (e.kind === "duplicate_linked" && (d.reference || d.duplicate_reference)) {
+      extra = " → " + CM.esc(d.reference || d.duplicate_reference);
+    }
     return `<li><b>${CM.esc(lab[i])}${extra}</b>
-      <div class="small muted">${CM.date(e.at)} · ${CM.esc(e.actor || "")}</div></li>`;
+      <div class="small muted">${CM.date(e.at)} · ${CM.esc(actorLabel(e.actor))}</div></li>`;
   }).join("") || `<li class="muted small">—</li>`;
 }
 
