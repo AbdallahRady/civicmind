@@ -2,7 +2,13 @@
 (function () {
   const DICT = {
     ar: {
-      brand: "سيفيك مايند", city: "المنيا",
+      rep_f1: "مش محتاج تسجيل دخول", rep_f2: "دقيقة واحدة تقريبًا", rep_f3: "رقم متابعة بعد الإرسال",
+      rep_old_t: "عندك بلاغ قديم؟", rep_old_d: "تابع حالته برقم المتابعة من صفحة المتابعة، من غير ما تبعته تاني.",
+      tr_help_t: "مش معاك رقم المتابعة؟",
+      tr_help_d: "كلّم إدارة خدمة المواطنين بالديوان العام واذكر رقم الموبايل اللي استخدمته وقت البلاغ، وهم يوصلوا للملف. المواعيد: الأحد إلى الخميس، ٩ صباحًا – ٣ عصرًا.",
+      report_lead: "صورة واضحة، وعلامة على الخريطة، وسطرين وصف. البلاغ يوصل للإدارة المسؤولة عن نوع المشكلة برقم متابعة.",
+      track_lead: "اكتب رقم المتابعة اللي وصلك بعد الإرسال، وهتشوف حالة البلاغ ومراحله ومدة الاستجابة المعتمدة.",
+      brand: "بلاغات المنيا", city: "المنيا",
       nav_how: "كيف تعمل", nav_depts: "الإدارات", nav_faq: "أسئلة شائعة",
       hero_title: "بلّغ عن مشكلة في الشارع، وتوصل للإدارة المسؤولة برقم متابعة",
       hero_lead: "صورة من موبايلك، وعلامة على الخريطة، وسطرين وصف. البلاغ يتصنّف، وتتحسب أولويته، ويوصل للإدارة اللي مسؤولة عن نوع المشكلة، ومعاك رقم تقدر تتابع بيه.",
@@ -138,7 +144,13 @@
       foot_built: "منصة بلاغات مدينة المنيا"
     },
     en: {
-      brand: "CivicMind", city: "Minya",
+      rep_f1: "No sign-in needed", rep_f2: "About a minute", rep_f3: "A reference number after sending",
+      rep_old_t: "Already reported something?", rep_old_d: "Follow it with its reference number from the tracking page - no need to send it again.",
+      tr_help_t: "No reference number?",
+      tr_help_d: "Call citizen services at the governorate building with the mobile number you used and they can find the file. Hours: Sunday to Thursday, 9am - 3pm.",
+      report_lead: "A clear photo, a pin on the map, two lines of description. The report reaches the department responsible for that kind of problem with a reference number.",
+      track_lead: "Enter the reference number you got after sending, and you will see the status, the stages, and the committed response time.",
+      brand: "Minya Reports", city: "Minya",
       nav_how: "How it works", nav_depts: "Departments", nav_faq: "FAQ",
       hero_title: "Report a street problem and it reaches the responsible department with a reference number",
       hero_lead: "A photo from your phone, a pin on the map, two lines of description. The report is classified, prioritised, and routed to the department that owns that kind of problem, with a number you can follow it by.",
