@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=28">
+<link rel="stylesheet" href="./assets/app.css?v=30">
 </head>
 <body>
 <header class="site">
@@ -28,8 +28,13 @@
 
 <main class="wrap-narrow" style="padding-top:30px">
   <div id="formWrap">
-    <h1 style="margin-bottom:6px" data-i18n="report_title">بلّغ عن مشكلة</h1>
-    <p class="muted" data-i18n="report_lead">املأ البيانات وبعد الإرسال هتاخد رقم متابعة.</p>
+    <h1 style="margin-bottom:8px" data-i18n="report_title">بلّغ عن مشكلة</h1>
+    <p class="lead-sm" data-i18n="report_lead">صورة واضحة، وعلامة على الخريطة، وسطرين وصف. البلاغ يوصل للإدارة المسؤولة عن نوع المشكلة برقم متابعة.</p>
+    <ul class="mini-facts">
+      <li data-i18n="rep_f1">مش محتاج تسجيل دخول</li>
+      <li data-i18n="rep_f2">دقيقة واحدة تقريبًا</li>
+      <li data-i18n="rep_f3">رقم متابعة بعد الإرسال</li>
+    </ul>
 
     <form id="reportForm" novalidate style="margin-top:22px">
 
@@ -109,6 +114,14 @@
     </form>
   </div>
 
+  <aside class="help-strip">
+    <div>
+      <h2 data-i18n="rep_old_t">عندك بلاغ قديم؟</h2>
+      <p data-i18n="rep_old_d">تابع حالته برقم المتابعة من صفحة المتابعة، من غير ما تبعته تاني.</p>
+    </div>
+    <a class="btn ghost" href="./track.html" data-i18n="cta_track">متابعة بلاغ</a>
+  </aside>
+
   <div id="resultWrap" class="hidden">
     <div class="card" style="margin-bottom:16px">
       <div class="result-hero">
@@ -171,7 +184,7 @@
 
 <script src="./assets/config.js?v=20"></script>
 <script src="./assets/leaflet.js?v=20"></script>
-<script src="./assets/common.js?v=27"></script>
+<script src="./assets/common.js?v=30"></script>
 <script src="./assets/report.js?v=20"></script>
 </body>
 </html>
