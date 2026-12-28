@@ -949,3 +949,7 @@ td.mono{font-variant-numeric:tabular-nums}
   header.site .chip.city{color:var(--brand-dark);font-weight:600}
   header.site #scopeChip{margin-inline-start:2px}
 }
+
+/* v10 — assistant unavailable state */
+.chat-fail{padding:18px 4px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.chat-fail p{margin:0;font-size:13.5px;line-height:1.8;color:var(--muted);max-width:56ch}
