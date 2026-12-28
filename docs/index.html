@@ -3,139 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CivicMind — المنيا | منصة بلاغات المدينة</title>
-<meta name="description" content="منصة بلاغات مدينة المنيا: صوّر المشكلة، والذكاء الاصطناعي يصنّفها ويحدد أولويتها ويوجّهها للإدارة المسؤولة، مع رقم متابعة. CivicMind — the city of Minya reporting platform.">
-<meta name="theme-color" content="#0f6b5c">
-<meta property="og:type" content="website">
-<meta property="og:title" content="CivicMind — منصة بلاغات مدينة المنيا">
-<meta property="og:description" content="بلّغ عن مشكلة في مدينتك: تصنيف تلقائي بالذكاء الاصطناعي، أولوية محسوبة، وتوجيه للإدارة المختصة برقم متابعة.">
-<meta property="og:url" content="https://abdallahrady.github.io/civicmind/">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f6b5c'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
+<title>بلاغات مدينة المنيا — محافظة المنيا</title>
+<meta name="description" content="خدمة بلاغات مدينة المنيا: بلّغ عن مشكلة في الشارع، وتوصل للإدارة المسؤولة برقم متابعة.">
+<meta name="theme-color" content="#0d6b5a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d6b5a'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./assets/app.css?v=20">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/app.css?v=25">
 </head>
 <body>
 <header class="site">
   <div class="wrap bar">
-    <a class="brand" href="./index.html"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span class="brandtext"><b data-i18n="brand">سيفيك مايند</b><span class="tag" data-i18n="tagline">منصة بلاغات المدينة</span></span></a>
-    <span class="chip city" data-i18n="city">المنيا</span>
+    <a class="brand" href="./index.html">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#0d6b5a"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg>
+      <span class="brandtext"><b data-i18n="brand">بلاغات المنيا</b><span class="tag" data-i18n="tagline">محافظة المنيا · خدمة بلاغات المدينة</span></span>
+    </a>
     <span class="spacer"></span>
-    <a class="navlink" href="./track.html" data-i18n="nav_track">متابعة بلاغ</a>
-    <a class="navlink" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
+    <nav class="navrow">
+      <a class="navlink" href="#process" data-i18n="nav_how">كيف تعمل</a>
+      <a class="navlink" href="#departments" data-i18n="nav_depts">الإدارات</a>
+      <a class="navlink" href="#faq" data-i18n="nav_faq">أسئلة شائعة</a>
+      <a class="navlink" href="./track.html" data-i18n="nav_track">متابعة بلاغ</a>
+      <a class="navlink" href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a>
+    </nav>
     <div class="lang-toggle">
       <button data-lang="ar" aria-pressed="true">عربي</button>
       <button data-lang="en" aria-pressed="false">EN</button>
     </div>
-    <a class="btn sm" href="./report.html" data-i18n="cta_report">قدّم بلاغ</a>
+    <a class="btn" href="./report.html" data-i18n="cta_report">قدّم بلاغ</a>
   </div>
 </header>
 
 <main>
-  <section class="wrap hero">
-    <div class="hero-grid">
-      <div>
-        <span class="kicker"><span class="dot"></span><span data-i18n="hero_kicker">منصة بلاغات مدينة المنيا</span></span>
-        <h1 data-i18n="hero_title">بلّغ عن مشكلة في مدينتك، وتوصل للإدارة المختصة في دقائق</h1>
-        <p class="lead" data-i18n="hero_lead">صوّر المشكلة، حدّد مكانها على الخريطة، واكتب سطرين. البلاغ يتصنّف تلقائيًا، وتُحسب أولويته، ويُوجّه للإدارة المسؤولة برقم متابعة.</p>
-        <div class="row" style="margin-top:24px">
-          <a class="btn lg" href="./report.html" data-i18n="cta_report">قدّم بلاغ</a>
-          <a class="btn ghost lg" href="./track.html" data-i18n="cta_track">متابعة بلاغ</a>
-        </div>
-        <p class="small muted" style="margin-top:18px" data-i18n="live_note">كل بلاغ يصل للإدارة المختصة فور تقديمه، برقم متابعة يمكن الرجوع له في أي وقت.</p>
+  <section class="wrap hero2">
+    <div class="hero2-main">
+      <p class="kicker" data-i18n="hero_kicker">خدمة بلاغات مدينة المنيا</p>
+      <h1 data-i18n="hero_title">بلّغ عن مشكلة في الشارع، وتوصل للإدارة المسؤولة برقم متابعة</h1>
+      <p class="lead" data-i18n="hero_lead">صورة من موبايلك، وعلامة على الخريطة، وسطرين وصف. البلاغ يتصنّف، وتتحسب أولويته، ويوصل للإدارة اللي مسؤولة عن نوع المشكلة، ومعاك رقم تقدر تتابع بيه.</p>
+      <div class="actions">
+        <a class="btn lg" href="./report.html" data-i18n="cta_report">قدّم بلاغ</a>
+        <a class="btn quiet lg" href="./track.html" data-i18n="cta_track">عندي بلاغ بالفعل</a>
       </div>
-
-      <aside class="hero-panel" aria-labelledby="liveH">
-        <div class="ph">
-          <b class="small" id="liveH" data-i18n="live_badge">أرقام محدّثة من سجل البلاغات</b>
-          <span class="chip brand" id="liveStamp">—</span>
-        </div>
-        <div class="grid g2" style="gap:6px">
-          <div class="stat-mini"><span class="v" id="sTotal">—</span><span class="k" data-i18n="stat_total">بلاغ مسجّل</span></div>
-          <div class="stat-mini"><span class="v" id="sOpen">—</span><span class="k" data-i18n="stat_open">قيد المعالجة</span></div>
-          <div class="stat-mini"><span class="v" id="sResolved">—</span><span class="k" data-i18n="stat_resolved">تم حلها</span></div>
-          <div class="stat-mini"><span class="v" id="sAvg">—</span><span class="k" data-i18n="stat_avg">متوسط زمن الحل (ساعة)</span></div>
-        </div>
-        <hr class="sep">
-        <div class="small muted" style="margin-bottom:8px" data-i18n="top_cats">أكثر المشكلات تكرارًا</div>
-        <div class="pill-row" id="topCats"><span class="skeleton" style="width:120px"></span></div>
-      </aside>
+      <ul class="hero-facts">
+        <li data-i18n="fact_no_login">مش محتاج تسجيل دخول</li>
+        <li data-i18n="fact_ref">رقم متابعة لكل بلاغ</li>
+        <li data-i18n="fact_24">استقبال على مدار الساعة</li>
+      </ul>
     </div>
+
+    <aside class="record" aria-labelledby="liveH">
+      <div class="record-head">
+        <h2 id="liveH" data-i18n="live_badge">سجل البلاغات</h2>
+        <span class="stamp" id="liveStamp">—</span>
+      </div>
+      <dl class="record-nums">
+        <div><dt data-i18n="stat_total">بلاغ مسجّل</dt><dd id="sTotal">—</dd></div>
+        <div><dt data-i18n="stat_open">قيد المعالجة</dt><dd id="sOpen">—</dd></div>
+        <div><dt data-i18n="stat_resolved">تم حلها</dt><dd id="sResolved">—</dd></div>
+        <div><dt data-i18n="stat_avg">متوسط زمن الحل (ساعة)</dt><dd id="sAvg">—</dd></div>
+      </dl>
+      <div class="record-cats">
+        <span class="record-label" data-i18n="top_cats">أكثر المشكلات تكرارًا</span>
+        <div id="topCats" class="catlist"><span class="skeleton" style="width:120px"></span></div>
+      </div>
+    </aside>
   </section>
 
-  <section class="section wrap">
-    <div class="section-head">
+  <section class="wrap band" id="process">
+    <div class="band-head">
       <h2 data-i18n="how_title">إزاي البلاغ بيتحرك</h2>
-      <p data-i18n="how_lead">أربع خطوات، كلها تلقائية بعد ما تبعت البلاغ.</p>
+      <p data-i18n="how_lead">أربع خطوات تلقائية، من لحظة ما تبعت لحد ما يوصل للمسؤول.</p>
     </div>
-    <div class="grid g4">
-      <div class="card step"><div class="n">1</div><div><h3 data-i18n="s1_t">تصوير ومكان</h3><p data-i18n="s1_d">صورة من الموبايل وعلامة على الخريطة.</p></div></div>
-      <div class="card step"><div class="n">2</div><div><h3 data-i18n="s2_t">تصنيف تلقائي</h3><p data-i18n="s2_d">النوع والخطورة يُحدَّدان من الصورة والوصف بدون تدخل بشري.</p></div></div>
-      <div class="card step"><div class="n">3</div><div><h3 data-i18n="s3_t">أولوية محسوبة</h3><p data-i18n="s3_d">معادلة المنصة: الخطورة، تكرار المشكلة، المساحة المتأثرة، وحداثة البلاغ.</p></div></div>
-      <div class="card step"><div class="n">4</div><div><h3 data-i18n="s4_t">توجيه تلقائي</h3><p data-i18n="s4_d">البلاغ يوصل للإدارة المسؤولة برقم متابعة، من غير تدخل بشري.</p></div></div>
-    </div>
+    <ol class="flow">
+      <li><span class="fn">١</span><div><h3 data-i18n="s1_t">تصوير ومكان</h3><p data-i18n="s1_d">صورة من الموبايل وعلامة على الخريطة. العنوان اختياري، والموقع كفاية.</p></div></li>
+      <li><span class="fn">٢</span><div><h3 data-i18n="s2_t">تصنيف</h3><p data-i18n="s2_d">النوع ودرجة الخطورة يتحددوا من الصورة والوصف، من غير تدخل بشري.</p></div></li>
+      <li><span class="fn">٣</span><div><h3 data-i18n="s3_t">أولوية</h3><p data-i18n="s3_d">الخطورة، وتكرار المشكلة، والمساحة المتأثرة، وحداثة البلاغ.</p></div></li>
+      <li><span class="fn">٤</span><div><h3 data-i18n="s4_t">توجيه</h3><p data-i18n="s4_d">البلاغ يوصل للإدارة المسؤولة عن النوع ده، ويصدر له رقم متابعة.</p></div></li>
+    </ol>
   </section>
 
-  <section class="section wrap">
-    <div class="section-head">
-      <h2 data-i18n="ai_title">الذكاء الاصطناعي مش زينة</h2>
-      <p data-i18n="ai_lead">أربع شغالات حقيقية بيقوم بيها النظام في كل بلاغ، وواحدة زيادة للمسؤولين.</p>
-    </div>
-    <div class="grid g2">
-      <div class="card feature"><div class="ic">01</div><h3 data-i18n="ai1_t">قراءة الصورة</h3><p data-i18n="ai1_d">—</p></div>
-      <div class="card feature"><div class="ic">02</div><h3 data-i18n="ai2_t">كشف التكرار</h3><p data-i18n="ai2_d">—</p></div>
-      <div class="card feature"><div class="ic">03</div><h3 data-i18n="ai3_t">أولوية قابلة للتفسير</h3><p data-i18n="ai3_d">—</p></div>
-      <div class="card feature"><div class="ic">04</div><h3 data-i18n="ai4_t">محلل بيانات</h3><p data-i18n="ai4_d">—</p></div>
-    </div>
-  </section>
-
-  <section class="section wrap">
-    <div class="section-head">
+  <section class="wrap band" id="departments">
+    <div class="band-head">
       <h2 data-i18n="dept_title">الإدارات ومدد الاستجابة</h2>
-      <p data-i18n="dept_lead">كل نوع مشكلة بيتوجّه لإدارة، وكل إدارة ليها مدة استجابة معتمدة.</p>
+      <p data-i18n="dept_lead">كل نوع مشكلة له إدارة مسؤولة ومدة استجابة معتمدة، والمدة هي اللي بيتم حساب التأخير عليها.</p>
     </div>
     <div class="table-wrap">
       <table>
+        <caption class="sr-only" data-i18n="dept_title">الإدارات ومدد الاستجابة</caption>
         <thead><tr>
           <th data-i18n="th_dept">الإدارة</th>
           <th data-i18n="th_sla">مدة الاستجابة</th>
-          <th data-i18n="th_total">إجمالي</th>
           <th data-i18n="th_open">بلاغات مفتوحة</th>
+          <th data-i18n="th_total">إجمالي</th>
         </tr></thead>
         <tbody id="deptRows"><tr><td colspan="4"><span class="skeleton" style="width:60%"></span></td></tr></tbody>
       </table>
     </div>
   </section>
+
+  <section class="wrap band after">
+    <div class="band-head">
+      <h2 data-i18n="after_title">بعد ما تبعت البلاغ</h2>
+      <p data-i18n="after_lead">ده اللي بيحصل بالترتيب، والوقت المتوقع لكل مرحلة.</p>
+    </div>
+    <div class="after-grid">
+      <div class="after-col">
+        <h3 data-i18n="after_1_t">خلال دقائق</h3>
+        <p data-i18n="after_1_d">يوصلك رقم متابعة على الشاشة، والبلاغ يظهر في طابور الإدارة المسؤولة بأولويته.</p>
+      </div>
+      <div class="after-col">
+        <h3 data-i18n="after_2_t">خلال مدة الاستجابة</h3>
+        <p data-i18n="after_2_d">الإدارة تراجع البلاغ وتبدأ التنفيذ. لو عدّت المدة من غير حركة، البلاغ يتحسب متأخر ويظهر في متابعة الإدارة.</p>
+      </div>
+      <div class="after-col">
+        <h3 data-i18n="after_3_t">بعد الحل</h3>
+        <p data-i18n="after_3_d">الحالة تتغيّر لـ«تم الحل» في سجل البلاغ. لو المشكلة رجعت، قدّم بلاغ جديد بنفس المكان — النظام بيربطه بالبلاغ القديم.</p>
+      </div>
+    </div>
+    <p class="after-note" data-i18n="after_note">لو عندك اعتراض على قرار الإدارة، اكتب رقم المتابعة وابعته لإدارة خدمة المواطنين بالديوان العام، وبيتراجع في سجل البلاغ نفسه.</p>
+  </section>
+
+  <section class="wrap band" id="faq">
+    <div class="band-head">
+      <h2 data-i18n="faq_title">أسئلة شائعة</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary data-i18n="faq_1_q">هل أقدر أقدّم بلاغ من غير ما أسجّل؟</summary>
+        <p data-i18n="faq_1_a">أيوه. التسجيل مش مطلوب. رقم المتابعة هو اللي بيوصلك بعد الإرسال، وبتستخدمه للرجوع للبلاغ في أي وقت.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq_2_q">نسيت رقم المتابعة، أعمل إيه؟</summary>
+        <p data-i18n="faq_2_a">الرقم بيظهر على شاشة التأكيد بعد الإرسال. لو قفلت الصفحة، تقدر تكتب رقم الموبايل اللي استخدمته وقت البلاغ في إدارة خدمة المواطنين ويتم الرجوع للبلاغ.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq_3_q">ليه البلاغ محتاج صورة؟</summary>
+        <p data-i18n="faq_3_a">الصورة هي اللي بتحدد النوع والخطورة، وبتفرّق بين حفرة في الرصيف وتسريب مياه. الصورة الواضحة بتوصل أسرع من الوصف الطويل.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq_4_q">إيه اللي بيحدد أولوية البلاغ؟</summary>
+        <p data-i18n="faq_4_a">أربعة عوامل: خطورة المشكلة، وتكرارها في نفس المكان، والمساحة المتأثرة، وقد إيه البلاغ جديد. الدرجة ظاهرة للمسؤول مع سببها، مش رقم مخفي.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq_5_q">البلاغ اتحل ومش راضي، أعمل إيه؟</summary>
+        <p data-i18n="faq_5_a">قدّم بلاغ جديد في نفس المكان واكتب إن ده اعتراض على حل البلاغ السابق واذكر رقمه. البلاغ الجديد بيتربط بالقديم في السجل.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="wrap band contact">
+    <div class="contact-grid">
+      <div>
+        <h2 data-i18n="contact_title">لو محتاج تكلم حد</h2>
+        <p data-i18n="contact_lead">إدارة خدمة المواطنين هي الجهة اللي بتستقبل الاستفسارات والاعتراضات على البلاغات.</p>
+      </div>
+      <dl class="contact-list">
+        <div><dt data-i18n="contact_where_t">المكان</dt><dd data-i18n="contact_where">ديوان عام محافظة المنيا — إدارة خدمة المواطنين</dd></div>
+        <div><dt data-i18n="contact_hours_t">مواعيد العمل</dt><dd data-i18n="contact_hours">الأحد إلى الخميس، ٩ صباحًا – ٣ عصرًا</dd></div>
+        <div><dt data-i18n="contact_how_t">أسرع طريق</dt><dd data-i18n="contact_how">اكتب رقم المتابعة في أي استفسار، بيوصل للملف نفسه على طول</dd></div>
+      </dl>
+    </div>
+  </section>
 </main>
 
-<footer class="site">
-  <div class="wrap">
-    <div class="foot">
-      <div>
-        <div class="brand small-brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span data-i18n="brand">سيفيك مايند</span></div>
-        <p class="small muted" data-i18n="foot_desc">منصة بلاغات مدينة المنيا.</p>
-      </div>
-      <div>
-        <p class="small"><b data-i18n="foot_privacy_t">الخصوصية</b></p>
-        <p class="small muted" data-i18n="foot_privacy">—</p>
-      </div>
-      <div>
-        <p class="small"><b data-i18n="foot_contact_t">تواصل</b></p>
-        <p class="small muted"><a href="./track.html" data-i18n="nav_track">متابعة بلاغ</a></p>
-        <p class="small muted"><a href="./officials.html" data-i18n="foot_contact">متابعة البلاغ عبر لوحة المسؤولين</a></p>
-      </div>
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div>
+      <div class="foot-brand" data-i18n="brand">بلاغات المنيا</div>
+      <p data-i18n="foot_desc">منصة بلاغات مدينة المنيا. البلاغات تُصنّف وتُرتّب بالأولوية وتُوجّه للإدارة المختصة تلقائيًا.</p>
     </div>
-    <div class="legal">
-      <span data-i18n="foot_rights">© 2026 سيفيك مايند — المنيا</span>
-      <span data-i18n="foot_built">منصة بلاغات مدينة المنيا</span>
+    <div>
+      <h3 data-i18n="foot_links_t">روابط</h3>
+      <ul>
+        <li><a href="./report.html" data-i18n="cta_report">قدّم بلاغ</a></li>
+        <li><a href="./track.html" data-i18n="nav_track">متابعة بلاغ</a></li>
+        <li><a href="#departments" data-i18n="nav_depts">الإدارات</a></li>
+        <li><a href="#faq" data-i18n="nav_faq">أسئلة شائعة</a></li>
+      </ul>
     </div>
+    <div>
+      <h3 data-i18n="foot_info_t">معلومات</h3>
+      <ul>
+        <li><span data-i18n="foot_privacy_t">الخصوصية</span></li>
+        <li><span data-i18n="contact_hours_t">مواعيد العمل</span>: <span data-i18n="contact_hours">الأحد إلى الخميس، ٩ صباحًا – ٣ عصرًا</span></li>
+        <li><a href="./officials.html" data-i18n="nav_officials">دخول المسؤولين</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap foot-base">
+    <span data-i18n="foot_rights">© ٢٠٢٦ محافظة المنيا — بلاغات مدينة المنيا</span>
+    <span data-i18n="foot_privacy">بيانات البلاغ تُستخدم لمعالجة البلاغ وتوجيهه للإدارة المختصة فقط.</span>
   </div>
 </footer>
 
-<script src="./assets/config.js?v=20"></script>
-<script src="./assets/common.js?v=20"></script>
-<script src="./assets/home.js?v=20"></script>
+<script src="./assets/config.js"></script>
+<script src="./assets/common.js?v=25"></script>
+<script src="./assets/home.js?v=25"></script>
 </body>
 </html>
