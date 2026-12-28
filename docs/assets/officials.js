@@ -16,6 +16,47 @@ const state = {
   current: null, events: {}
 };
 
+/* ---------------------------------------------------------------- arabic-only guard */
+/* Model output and stored analysis text sometimes carry English terms ("SLA", "overdue",
+   "reference"). An official reading Arabic must never meet one: translate the known terms,
+   then drop any Latin word still standing, keeping report references intact. */
+const AR_TERMS = [
+  [/\bSLA\b/gi, "مدة الاستجابة المعتمدة"],
+  [/\boverdue\b/gi, "متأخر"],
+  [/\burgent(ly)?\b/gi, "عاجل"],
+  [/\burgency\b/gi, "درجة الأولوية"],
+  [/\bpriority\b/gi, "الأولوية"],
+  [/\breference\b/gi, "المرجع"],
+  [/\bdepartment\b/gi, "الإدارة"],
+  [/\bstatus\b/gi, "الحالة"],
+  [/\btotal\b/gi, "الإجمالي"],
+  [/\bopen\b/gi, "مفتوح"],
+  [/\bclosed\b/gi, "مغلق"],
+  [/\breports?\b/gi, "بلاغات"],
+  [/\bpotholes?\b/gi, "حفرة"],
+  [/\bleaks?\b/gi, "تسريب"],
+  [/\bgarbage\b/gi, "قمامة"],
+  [/\bsewage\b/gi, "صرف صحي"],
+  [/\bcritical\b/gi, "حرجة"],
+  [/\bhigh\b/gi, "عالية"],
+  [/\bmedium\b/gi, "متوسطة"],
+  [/\blow\b/gi, "منخفضة"]
+];
+function arOnly(text) {
+  let t = String(text == null ? "" : text);
+  if (CM.lang !== "ar") return t;
+  const refs = [];
+  t = t.replace(/MIN-\d{4}-\d{5}/g, (m) => { refs.push(m); return "\u0000" + (refs.length - 1) + "\u0000"; });
+  for (const pair of AR_TERMS) t = t.replace(pair[0], pair[1]);
+  t = t.replace(/[A-Za-z][A-Za-z'’_-]*/g, "")
+       .replace(/[ \t]{2,}/g, " ")
+       .replace(/\(\s*[،.]?\s*\)/g, "")
+       .replace(/\s+([،.:؛])/g, "$1")
+       .replace(/^[ \-–]+/gm, "");
+  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => refs[Number(i)]);
+  return t;
+}
+
 /* ---------------------------------------------------------------- views */
 function show(view) {
   $("loginView").classList.toggle("hidden", view !== "login");
@@ -432,8 +473,8 @@ async function openDrawer(r, keepScroll) {
         · ${CM.t("ai_conf")}: ${Math.round((ai.confidence || 0) * 100)}%
         · ${CM.lang === "ar" ? "الخطورة" : "Severity"}: ${ai.severity ?? "—"}
         </div>
-      ${summary ? `<div class="note small">${CM.esc(summary)}</div>` : ""}
-      ${rationale ? `<p class="small muted" style="margin:10px 0 0">${CM.esc(rationale)}</p>` : ""}
+      ${summary ? `<div class="note small">${CM.esc(arOnly(summary))}</div>` : ""}
+      ${rationale ? `<p class="small muted" style="margin:10px 0 0">${CM.esc(arOnly(rationale))}</p>` : ""}
       ${(ai.urgency_signals || []).length ? `<div class="row tight" style="margin-top:8px">${ai.urgency_signals.map((s) => `<span class="chip">${CM.esc(s)}</span>`).join("")}</div>` : ""}
       ${ai.engine && String(ai.engine).indexOf("analysis-failed") === 0 ? `<p class="small" style="color:var(--crit)">${CM.esc(ai.error || "")}</p>` : ""}
     </div>` : ""}
@@ -698,9 +739,9 @@ function renderBriefing(out) {
     (out.created_at ? CM.date(out.created_at) : "");
 
   $("briefBody").innerHTML = `
-    <h4 dir="auto">${bidiRefs(CM.esc(b.headline || ""))}</h4>
-    <p class="small" style="margin:0" dir="auto">${bidiRefs(CM.esc(b.summary || ""))}</p>
-    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li dir="auto">${bidiRefs(CM.esc(a))}</li>`).join("")}</ul>` : ""}
+    <h4 dir="auto">${bidiRefs(CM.esc(arOnly(b.headline || "")))}</h4>
+    <p class="small" style="margin:0" dir="auto">${bidiRefs(CM.esc(arOnly(b.summary || "")))}</p>
+    ${(b.actions || []).length ? `<ul class="ai-actions">${b.actions.map((a) => `<li dir="auto">${bidiRefs(CM.esc(arOnly(a)))}</li>`).join("")}</ul>` : ""}
     ${crit.length ? `<div class="row tight" style="margin-top:10px">${crit.slice(0, 3).map((c) => `<span class="chip band-${c.band || "high"}">${CM.esc(c.reference)} · ${CM.esc(CM.catLabel(c.category))}</span>`).join("")}</div>` : ""}`;
 }
 
@@ -729,7 +770,7 @@ function chatBold(t) {
 
 // Render the model's plain text: paragraphs plus "- " bullets. Escaped first.
 function chatText(text) {
-  const lines = CM.esc(text || "").split(/\n+/);
+  const lines = CM.esc(arOnly(text || "")).split(/\n+/);
   let out = "", inList = false;
   lines.forEach((raw) => {
     const line = raw.trim();
