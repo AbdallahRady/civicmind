@@ -929,3 +929,6 @@ td.mono{font-variant-numeric:tabular-nums}
 .q-side img,.q-side .noimg{height:62px}
 .q-facts{margin-top:4px}
 .q-desc{-webkit-line-clamp:2}
+/* v8.3 — reference tokens stay whole inside Arabic prose */
+.rt{unicode-bidi:isolate;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:.94em;letter-spacing:.01em;direction:ltr}
