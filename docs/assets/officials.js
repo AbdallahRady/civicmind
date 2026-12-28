@@ -714,8 +714,42 @@ function chatRender() {
     body.insertAdjacentHTML("beforeend",
       `<div class="msg ai typing"><span class="ava" aria-hidden="true">◈</span><div class="bubble"><span class="dots"><i></i><i></i><i></i></span><span class="small muted">${CM.esc(CM.t("chat_thinking"))}</span></div></div>`);
   }
+  if (CHAT.pending) body.insertAdjacentHTML("beforeend", chatProposalCard(CHAT.pending));
+  if (CHAT.changes && CHAT.changes.length) body.insertAdjacentHTML("beforeend", chatChangeCard(CHAT.changes));
   chatScroll();
   renderStarters();
+}
+
+function statusLabel(st) {
+  const map = { new: "st_new", assigned: "st_assigned", in_progress: "st_in_progress", resolved: "st_resolved", rejected: "st_rejected" };
+  return CM.t(map[st] || "t_status");
+}
+
+function chatProposalCard(p) {
+  const ar = CM.lang === "ar";
+  const target = statusLabel(p.status);
+  const rows = (p.items || []).map((it) =>
+    `<li><span class="mono">${CM.esc(it.reference)}</span> · ${CM.esc(CM.catLabel(it.category))} · ${CM.esc(statusLabel(it.from))} ← <b>${CM.esc(target)}</b></li>`).join("");
+  return `<div class="act-card" data-role="proposal">
+    <div class="act-h">${ar ? "تغيير محتاج تأكيدك" : "Change waiting for your confirmation"}</div>
+    <ul class="act-list">${rows}</ul>
+    <div class="row tight">
+      <button type="button" class="btn sm" data-act="apply">${ar ? "أكّد التغيير" : "Confirm change"}</button>
+      <button type="button" class="btn ghost sm" data-act="cancel">${ar ? "إلغاء" : "Cancel"}</button>
+    </div>
+  </div>`;
+}
+
+function chatChangeCard(items) {
+  const ar = CM.lang === "ar";
+  const rows = items.map((it) =>
+    `<li><span class="mono">${CM.esc(it.reference)}</span> · ${CM.esc(statusLabel(it.from))} ← <b>${CM.esc(statusLabel(it.to))}</b>
+      <a href="#" data-act="open" data-id="${CM.esc(it.id)}">${ar ? "افتح البلاغ" : "Open report"}</a></li>`).join("");
+  return `<div class="act-card done" data-role="change">
+    <div class="act-h">${ar ? "تم التغيير — مسجّل باسمك في سجل البلاغ" : "Changed — recorded under your name in the report history"}</div>
+    <ul class="act-list">${rows}</ul>
+    <div class="row tight"><button type="button" class="btn ghost sm" data-act="undo">${ar ? "تراجع" : "Undo"}</button></div>
+  </div>`;
 }
 
 function renderStarters() {
@@ -744,6 +778,27 @@ async function chatSend(text) {
   chatPush({ role: "user", text: question });
   const history = CHAT.messages.filter((m) => m.role === "user" || (m.role === "ai" && m.text))
     .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.text }));
+  // acting: name the change, ask, then write
+  try {
+    const p = await aiCall({
+      action: "propose", message: question, lang: CM.lang,
+      current_report_id: state.current ? state.current.id : null
+    }, CHAT_URL);
+    const proposal = p && p.proposal ? p.proposal : null;
+    if (proposal && proposal.ambiguous) {
+      CHAT.busy = false;
+      chatPush({ role: "ai", text: CM.lang === "ar" ? proposal.question_ar : proposal.question_en, refs: [], followups: [] });
+      return;
+    }
+    if (proposal && proposal.items && proposal.items.length) {
+      CHAT.busy = false;
+      CHAT.pending = proposal;
+      CHAT.changes = null;
+      chatRender();
+      return;
+    }
+  } catch (_) { /* proposing is best-effort; a plain answer still works */ }
+
   try {
     const out = await aiCall({ action: "chat", messages: history, last_refs: CHAT.lastRefs, lang: CM.lang }, CHAT_URL);
     const reply = out.reply || {};
@@ -756,6 +811,43 @@ async function chatSend(text) {
     chatPush({ role: "ai", text: code === "too_many_questions" ? CM.t("chat_limit") : CM.t("chat_err"), refs: [], followups: [] });
   } finally {
     $("chatSend").disabled = false;
+  }
+}
+
+async function chatApply() {
+  const p = CHAT.pending;
+  if (!p) return;
+  CHAT.pending = null;
+  CHAT.busy = true;
+  chatRender();
+  try {
+    const out = await aiCall({ action: "apply", items: p.items, status: p.status, lang: CM.lang }, CHAT_URL);
+    CHAT.busy = false;
+    CHAT.changes = out.applied || [];
+    chatRender();
+    loadReports();
+  } catch (err) {
+    CHAT.busy = false;
+    chatPush({ role: "ai", text: CM.t("chat_err"), refs: [], followups: [] });
+  }
+}
+
+async function chatUndo() {
+  if (!CHAT.changes || !CHAT.changes.length) return;
+  const items = CHAT.changes.map((c) => ({ id: c.id, from: c.from }));
+  CHAT.busy = true;
+  chatRender();
+  try {
+    const out = await aiCall({ action: "undo", items, lang: CM.lang }, CHAT_URL);
+    CHAT.busy = false;
+    CHAT.changes = null;
+    chatRender();
+    const ar = CM.lang === "ar";
+    chatPush({ role: "ai", text: ar ? "رجّعت الحالة زي ما كانت، والتغييرين مسجّلين في سجل البلاغ." : "Reverted to the previous status; both changes are in the report history.", refs: [], followups: [] });
+    loadReports();
+  } catch (err) {
+    CHAT.busy = false;
+    chatPush({ role: "ai", text: CM.t("chat_err"), refs: [], followups: [] });
   }
 }
 
@@ -784,6 +876,16 @@ async function chatInit() {
     if (state.tab === "assistant") selectTab("queue");
   }
 }
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.getAttribute("data-act");
+  if (act === "apply") { e.preventDefault(); chatApply(); }
+  else if (act === "cancel") { e.preventDefault(); CHAT.pending = null; chatRender(); }
+  else if (act === "undo") { e.preventDefault(); chatUndo(); }
+  else if (act === "open") { e.preventDefault(); const row = state.rows.find((x) => x.id === b.getAttribute("data-id")); if (row) openDrawer(row); }
+});
 
 function chatReset() {
   CHAT.messages = []; CHAT.lastRefs = []; CHAT.busy = false;
