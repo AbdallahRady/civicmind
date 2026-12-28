@@ -257,7 +257,7 @@ function card(r) {
         <span class="q-ref">${CM.esc(r.reference)}</span>
       </div>
       <p class="q-desc">${CM.esc((r.description || "").slice(0, 190))}</p>
-      <div class="q-where" dir="auto">${r.address ? CM.esc(r.address) : CM.t("no_address")}</div>
+      <div class="q-where">${r.address ? CM.esc(r.address) : CM.t("no_address")}</div>
       <div class="q-facts">
         <span><em>${CM.t("t_prio")}</em><b class="${r.priority_band === "critical" || r.priority_band === "high" ? "crit" : ""}">${CM.bandLabel(r.priority_band)} · ${Number(r.priority_score || 0).toFixed(2)}</b></span>
         <span><em>${CM.t("t_dept")}</em><b>${deptName}</b></span>
@@ -268,7 +268,7 @@ function card(r) {
     <div class="q-side">
       ${media}
       <span class="q-state status-${r.status}">${CM.statusLabel(r.status)}</span>
-      ${late ? `<span class="q-late">${CM.t("late_by")} ${CM.hours(ageH - sla)}</span>` : `<span class="q-time">${CM.hours(Math.max(0, sla - ageH))} ${CM.t("sla_left")}</span>`}
+      ${!isOpen(r) ? "" : late ? `<span class="q-late">${CM.t("late_by")} ${CM.hours(ageH - sla)}</span>` : `<span class="q-time">${CM.hours(Math.max(0, sla - ageH))} ${CM.t("sla_left")}</span>`}
       <span class="q-time">${CM.date(r.created_at)}</span>
       <button class="btn sec sm rc-open" data-open="${r.id}" type="button">${CM.t("details")}</button>
     </div>
