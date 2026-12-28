@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حالة التصنيف التلقائي — بلاغات المنيا</title>
+<meta name="description" content="حالة التصنيف التلقائي للبلاغات: عدد البلاغات اللي وصلت واتصنّفت في آخر ٢٤ ساعة، مقروءة مباشرة من سجل البلاغات.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f6b5c'/%3E%3Cpath d='M21.5 12.2a6.2 6.2 0 1 0 0 7.6' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='22.4' cy='16' r='1.9' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/app.css?v=37">
+<style>
+  .st-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+  .st-head h1{font-size:1.7rem;margin:0 0 6px}
+  .st-head p{margin:0;max-width:62ch}
+  .verdict{display:inline-flex;align-items:center;gap:9px;padding:7px 14px;border:1px solid var(--line);
+    background:#fff;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .verdict i{width:8px;height:8px;background:var(--muted-2);display:inline-block}
+  .verdict.ok i{background:var(--low)}
+  .verdict.idle i{background:var(--med)}
+  .verdict.bad i{background:var(--crit)}
+  .verdict.bad{border-color:#e3c6c3}
+  .st-ledger{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .st-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+  .st-facts div{padding:16px 18px;border-inline-start:1px solid var(--line);border-top:1px solid var(--line)}
+  .st-facts div:nth-child(1),.st-facts div:nth-child(2),.st-facts div:nth-child(3){border-top:0}
+  .st-facts div:nth-child(3n+1){border-inline-start:0}
+  .st-facts em{display:block;font-style:normal;font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--muted-2);font-weight:700;margin-bottom:3px}
+  .st-facts b{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .st-facts span{display:block;font-size:11.5px;color:var(--muted-2);margin-top:2px}
+  .st-foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 18px;
+    border-top:1px solid var(--line);background:#faf8f2;font-size:11.5px;color:var(--muted)}
+  .st-how{margin-top:26px;max-width:70ch}
+  .st-how h2{font-size:1rem;margin:0 0 8px}
+  .st-how p{margin:0 0 10px;font-size:13.5px;line-height:1.85;color:var(--ink-2)}
+  .st-how code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#f2efe7;padding:1px 5px}
+  .st-err{padding:18px;font-size:13.5px;color:var(--crit)}
+  @media(max-width:640px){
+    .st-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .st-facts div:nth-child(3){border-top:1px solid var(--line)}
+    .st-facts div:nth-child(2n+1){border-inline-start:0}
+    .st-head h1{font-size:1.4rem}
+  }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="./index.html"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0f6b5c"/><path d="M21.5 12.2a6.2 6.2 0 1 0 0 7.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="22.4" cy="16" r="1.9" fill="#fff"/></svg><span class="brandtext"><b data-ar="بلاغات المنيا" data-en="Minya Reports">بلاغات المنيا</b><span class="tag" data-ar="محافظة المنيا · خدمة بلاغات المدينة" data-en="Minya Governorate · City reports service">محافظة المنيا · خدمة بلاغات المدينة</span></span></a>
+    <span class="chip city" data-ar="المنيا" data-en="Minya">المنيا</span>
+    <span class="spacer"></span>
+    <button class="btn quiet sm" id="langBtn" type="button">EN</button>
+  </div>
+</header>
+
+<main class="wrap" style="padding:40px 0 64px">
+  <div class="st-head">
+    <div>
+      <h1 data-ar="حالة التصنيف التلقائي" data-en="Automatic classification status">حالة التصنيف التلقائي</h1>
+      <p class="muted small" data-ar="كل بلاغ بيتصنّف تلقائي من الصورة والوصف وقت الإرسال. الصفحة دي بتقرأ سجل البلاغات مباشرة، من غير تسجيل دخول، عشان تعرف لو التصنيف وقف." data-en="Every report is classified automatically from its photo and description at submission. This page reads the report log directly, with no sign-in, so a stopped classifier is visible.">كل بلاغ بيتصنّف تلقائي من الصورة والوصف وقت الإرسال. الصفحة دي بتقرأ سجل البلاغات مباشرة، من غير تسجيل دخول، عشان تعرف لو التصنيف وقف.</p>
+    </div>
+    <span class="verdict idle" id="verdict"><i></i><span id="verdictText">—</span></span>
+  </div>
+
+  <div class="st-ledger">
+    <div class="st-facts">
+      <div><em data-ar="بلاغات آخر ٢٤ ساعة" data-en="Reports, last 24h">بلاغات آخر ٢٤ ساعة</em><b id="fTotal">—</b><span data-ar="اللي وصلت للخدمة" data-en="that reached the service">اللي وصلت للخدمة</span></div>
+      <div><em data-ar="اتصنّفت" data-en="Classified">اتصنّفت</em><b id="fClassified">—</b><span data-ar="فيه نوع وإدارة" data-en="category and department assigned">فيه نوع وإدارة</span></div>
+      <div><em data-ar="فشل التصنيف" data-en="Classification failed">فشل التصنيف</em><b id="fFailed">—</b><span data-ar="اتسجلت من غير تحليل" data-en="stored without analysis">اتسجلت من غير تحليل</span></div>
+      <div><em data-ar="آخر بلاغ اتصنّف" data-en="Last classified">آخر بلاغ اتصنّف</em><b id="fLastOk" style="font-size:1rem">—</b><span id="fLastOkAgo"></span></div>
+      <div><em data-ar="آخر بلاغ وصل" data-en="Last report received">آخر بلاغ وصل</em><b id="fLastReport" style="font-size:1rem">—</b><span id="fLastReportAgo"></span></div>
+      <div><em data-ar="بدون تصنيف" data-en="No classification">بدون تصنيف</em><b id="fNone">—</b><span data-ar="داخل آخر ٢٤ ساعة" data-en="within the last 24h">داخل آخر ٢٤ ساعة</span></div>
+    </div>
+    <div class="st-foot">
+      <span id="checkedAt">—</span>
+      <span id="source">classification_health · public read-only</span>
+    </div>
+  </div>
+
+  <div class="st-how">
+    <h2 data-ar="الصفحة دي بتقرر إزاي" data-en="How this page decides">الصفحة دي بتقرر إزاي</h2>
+    <p data-ar="بتقارن وقت آخر بلاغ وصل بوقت آخر بلاغ اتصنّف. لو بلاغ وصل وبعدها بخمسة عشر دقيقة مفيش تصنيف جديد، يبقى التصنيف واقف — حتى لو الأرقام شكلها هادي. ولو مفيش بلاغات جديدة خالص، الصفحة بتقول كده بدل ما تدّعي إن كل حاجة تمام." data-en="It compares when the last report arrived with when the last report was classified. If a report arrived and fifteen minutes later there is still no new classification, classification is down, even if the numbers look quiet. If no reports arrived at all, the page says so rather than claiming everything is fine.">بتقارن وقت آخر بلاغ وصل بوقت آخر بلاغ اتصنّف. لو بلاغ وصل وبعدها بخمسة عشر دقيقة مفيش تصنيف جديد، يبقى التصنيف واقف — حتى لو الأرقام شكلها هادي. ولو مفيش بلاغات جديدة خالص، الصفحة بتقول كده بدل ما تدّعي إن كل حاجة تمام.</p>
+    <p data-ar="الأرقام من قراءة واحدة على جدول البلاغات، ومحدّثة كل دقيقة. مفيش بيانات مواطنين هنا، أرقام بس." data-en="The numbers come from one read of the reports table and refresh every minute. No citizen data here, only counts.">الأرقام من قراءة واحدة على جدول البلاغات، ومحدّثة كل دقيقة. مفيش بيانات مواطنين هنا، أرقام بس.</p>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap"><div class="legal" style="border:0;margin:0;padding:0">
+    <span data-ar="© 2026 سيفيك مايند — المنيا" data-en="© 2026 CivicMind — Minya">© 2026 سيفيك مايند — المنيا</span>
+    <span data-ar="منصة بلاغات المدينة" data-en="Minya city reporting platform">منصة بلاغات المدينة</span>
+  </div></div>
+</footer>
+
+<script src="./assets/config.js?v=22"></script>
+<script>
+(function () {
+  var CFG = window.CIVICMIND;
+  var lang = localStorage.getItem("cm_lang") === "en" ? "en" : "ar";
+  var el = function (id) { return document.getElementById(id); };
+  var AR_DIGITS = false;
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-ar]").forEach(function (n) {
+      n.textContent = lang === "ar" ? n.getAttribute("data-ar") : n.getAttribute("data-en");
+    });
+    el("langBtn").textContent = lang === "ar" ? "EN" : "عربي";
+    render();
+  }
+
+  function num(n) { return n == null ? "—" : Number(n).toLocaleString("en-US"); }
+
+  function when(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    try {
+      return d.toLocaleString(lang === "ar" ? "ar-EG" : "en-GB",
+        { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return d.toISOString().slice(0, 16).replace("T", " "); }
+  }
+
+  function ago(iso) {
+    if (!iso) return "";
+    var mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    if (lang === "en") {
+      if (mins < 60) return mins + " min ago";
+      var h = Math.round(mins / 60);
+      return h < 48 ? h + " h ago" : Math.round(h / 24) + " days ago";
+    }
+    if (mins < 60) return "قبل " + mins + " دقيقة";
+    var hh = Math.round(mins / 60);
+    return hh < 48 ? "قبل " + hh + " ساعة" : "قبل " + Math.round(hh / 24) + " يوم";
+  }
+
+  var DATA = null;
+
+  function render() {
+    var v = el("verdict"), t = el("verdictText");
+    if (!DATA) return;
+    var h = DATA;
+    var gap = (h.last_report_at && h.last_classified_at)
+      ? (new Date(h.last_report_at) - new Date(h.last_classified_at)) / 60000 : null;
+    var broken = !!h.last_report_at && (!h.last_classified_at || (gap != null && gap > 15));
+    var state = broken ? "bad" : (h.total_24h === 0 ? "idle" : (h.classified_24h > 0 ? "ok" : "bad"));
+    var words = {
+      ar: { ok: "التصنيف شغال", idle: "مفيش بلاغات جديدة في آخر ٢٤ ساعة", bad: "التصنيف واقف" },
+      en: { ok: "Classification is running", idle: "No new reports in the last 24 hours", bad: "Classification is down" }
+    };
+    v.className = "verdict " + state;
+    t.textContent = words[lang][state];
+
+    el("fTotal").textContent = num(h.total_24h);
+    el("fClassified").textContent = num(h.classified_24h);
+    el("fFailed").textContent = num(h.failed_24h);
+    el("fNone").textContent = num(h.unclassified_24h);
+    el("fLastOk").textContent = when(h.last_classified_at);
+    el("fLastOkAgo").textContent = ago(h.last_classified_at);
+    el("fLastReport").textContent = when(h.last_report_at);
+    el("fLastReportAgo").textContent = ago(h.last_report_at);
+    el("checkedAt").textContent = (lang === "ar" ? "آخر قراءة " : "Read at ") + when(h.checked_at);
+  }
+
+  function load() {
+    var url = CFG.SUPABASE_URL + "/rest/v1/classification_health?select=*";
+    fetch(url, { headers: { apikey: CFG.SUPABASE_KEY, Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (rows) {
+        DATA = Array.isArray(rows) ? rows[0] : rows;
+        if (!DATA) throw new Error("empty");
+        render();
+      })
+      .catch(function () {
+        var v = el("verdict");
+        v.className = "verdict bad";
+        el("verdictText").textContent = lang === "ar" ? "مش قادر أقرأ الحالة دلوقتي" : "Could not read the status just now";
+        el("checkedAt").textContent = lang === "ar"
+          ? "آخر محاولة فشلت — الصفحة بتحاول تاني لوحدها"
+          : "The last attempt failed. This page retries on its own.";
+      });
+  }
+
+  el("langBtn").addEventListener("click", function () {
+    lang = lang === "ar" ? "en" : "ar";
+    localStorage.setItem("cm_lang", lang);
+    applyLang();
+  });
+
+  applyLang();
+  load();
+  setInterval(load, 60000);
+})();
+</script>
+</body>
+</html>
